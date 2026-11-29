@@ -169,6 +169,28 @@ export async function sendRoleFitReportEmail(
   });
 }
 
+/** Told to the buyer when every candidate finished but none agreed to share their results, so no report exists. */
+export async function sendRoleFitNoConsentEmail(email: string, organisation: string): Promise<void> {
+  const e = roleFitCopy.noConsentEmail;
+  const html = `<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>${e.heading}</title></head>
+<body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+<div style="max-width: 600px; margin: 0 auto; padding: 20px;">
+  <h1 style="color: #007697;">${e.heading}</h1>
+  <p>Hello ${escapeHtml(organisation)},</p>
+  <p>${e.intro}</p>
+  <p>${e.nextSteps}</p>
+  <p style="margin-top: 30px;">
+    <a href="mailto:support@shawsight.com" style="color: #007697;">support@shawsight.com</a>
+  </p>
+  <p style="margin-top: 30px;">Best regards,<br><strong>Conrad Shaw</strong><br>Shaw Strengths Matrix®</p>
+</div>
+</body>
+</html>`;
+  await sendEmailViaResend({ to: email, subject: e.subject, html });
+}
+
 export async function sendTeamReportEmail(
   email: string,
   companyName: string,

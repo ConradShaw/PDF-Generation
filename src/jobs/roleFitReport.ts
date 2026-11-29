@@ -1,6 +1,6 @@
 import { env } from '../env.js';
 import { occupations } from '../careers/data.js';
-import { sendRoleFitReportEmail } from '../email.js';
+import { sendRoleFitNoConsentEmail, sendRoleFitReportEmail } from '../email.js';
 import { htmlToPdf } from '../pdf/render.js';
 import { rankCandidates, targetProfile, type Candidate } from '../rolefit/engine.js';
 import { buildSurveyResultsFromDb } from '../scoring/fromAnswers.js';
@@ -26,9 +26,10 @@ function displayName(assessment: Record<string, unknown>, demographics: Record<s
 /**
  * Role Fit report for a company whose members have all finished. Only candidates who completed the
  * assessment AND consented to sharing are included; anyone else is left out, not shown as a blank row.
+ * If everyone finished but nobody consented, the buyer gets a notice email instead and no report is made.
  * Any failure throws so BullMQ retries (an email failure included).
  */
-export async function processRoleFitReport(companyId: string): Promise<{ pdfPath: string; candidates: number }> {
+export async function processRoleFitReport(companyId: string): Promise<{ pdfPath: string | null; candidates: number }> {
   const company = await fetchCompany(companyId);
   if (company.report_kind !== 'role_fit') throw new Error(`Company ${companyId} is not a Role Fit purchase`);
 
@@ -52,7 +53,16 @@ export async function processRoleFitReport(companyId: string): Promise<{ pdfPath
     candidates.push({ id: assessmentId, name: displayName(data.assessment, data.demographics, candidates.length), ranks });
   }
   console.log(`[role-fit] ${companyId}: ${candidates.length} candidates (${skippedIncomplete} incomplete, ${skippedNoConsent} without consent)`);
-  if (!candidates.length) throw new Error(`Role Fit ${companyId}: no candidate has both completed the assessment and consented`);
+  if (!candidates.length) {
+    if (!skippedNoConsent) throw new Error(`Role Fit ${companyId}: no candidate has both completed the assessment and consented`);
+    // Everyone finished but nobody agreed to share: there is no report, so tell the buyer instead of leaving them waiting.
+    if (company.contact_email && !env.disableReportEmails) {
+      await sendRoleFitNoConsentEmail(company.contact_email, company.company_name);
+    } else {
+      console.log(`[role-fit] ${companyId}: no-consent notice skipped`);
+    }
+    return { pdfPath: null, candidates: 0 };
+  }
 
   const profile = targetProfile(occupation);
   const organisation = company.company_name;

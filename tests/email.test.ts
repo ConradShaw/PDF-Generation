@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { env } from '../src/env.js';
-import { sendCareerMatchEmail, sendProfileReportEmail } from '../src/email.js';
+import { sendCareerMatchEmail, sendProfileReportEmail, sendRoleFitNoConsentEmail } from '../src/email.js';
 
 const fetchMock = vi.fn();
 vi.stubGlobal('fetch', fetchMock);
@@ -50,5 +50,16 @@ describe('paid individual report email', () => {
     const { sendIndividualReportEmail } = await import('../src/email.js');
     await sendIndividualReportEmail('victim@example.com', evil, 'assess-1', Buffer.from('x'), 'f.pdf');
     expect(sentHtml()).not.toContain('<a href="https://evil.test">');
+  });
+});
+
+describe('Role Fit no-consent notice', () => {
+  it('tells the buyer nobody agreed to share, attaches nothing, and escapes the organisation name', async () => {
+    await sendRoleFitNoConsentEmail('buyer@example.com', evil);
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body.to).toEqual(['buyer@example.com']);
+    expect(body.html).toContain('none of them agreed to share');
+    expect(body.html).not.toContain('<a href="https://evil.test">');
+    expect(body.attachments).toBeUndefined();
   });
 });

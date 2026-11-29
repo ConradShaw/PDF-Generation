@@ -70,6 +70,14 @@ afterEach(() => {
 });
 
 describe('processTeamReport', () => {
+  it('refuses a Role Fit company, even when forced: it would show the buyer candidates who declined to share', async () => {
+    company = { ...company, report_kind: 'role_fit' };
+    await expect(processTeamReport('co1', true)).rejects.toThrow(/Role Fit/);
+    expect(htmlToPdf).not.toHaveBeenCalled();
+    expect(sendTeamReportEmail).not.toHaveBeenCalled();
+    expect(updates).toEqual([]);
+  });
+
   it('stores the PDF, emails it to the company contact, and only then marks the company generated', async () => {
     const result = await processTeamReport('co1');
 

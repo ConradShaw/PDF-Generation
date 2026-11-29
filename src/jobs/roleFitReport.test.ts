@@ -13,12 +13,12 @@ vi.mock('../supabase.js', () => ({
   uploadPdfToStorage: vi.fn(),
 }));
 vi.mock('../pdf/render.js', () => ({ htmlToPdf: vi.fn(async () => Buffer.from('%PDF-fake')) }));
-vi.mock('../email.js', () => ({ sendRoleFitReportEmail: vi.fn() }));
+vi.mock('../email.js', () => ({ sendRoleFitReportEmail: vi.fn(), sendRoleFitNoConsentEmail: vi.fn() }));
 
 import { env } from '../env.js';
 import * as db from '../supabase.js';
 import { htmlToPdf } from '../pdf/render.js';
-import { sendRoleFitReportEmail } from '../email.js';
+import { sendRoleFitNoConsentEmail, sendRoleFitReportEmail } from '../email.js';
 import { processRoleFitReport, runRoleFitJob } from './roleFitReport.js';
 
 const CEO = '11-1011.00';
@@ -47,6 +47,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.mocked(sendRoleFitReportEmail).mockReset().mockResolvedValue(undefined);
+  vi.mocked(sendRoleFitNoConsentEmail).mockReset().mockResolvedValue(undefined);
   vi.mocked(db.fetchCompany).mockResolvedValue(company());
   setMembers([member('a1', 'Alice Fit', { order: ceoOrder }), member('a2', 'Bob Far', { order: reversed }), member('a3', 'Carol Mid')]);
 });
@@ -57,10 +58,11 @@ afterEach(() => {
 describe('processRoleFitReport', () => {
   it('ranks every consenting, finished candidate against the chosen occupation and stores the PDF under the company', async () => {
     const result = await processRoleFitReport('co1');
+    const pdfPath = result.pdfPath!;
 
-    expect(result).toEqual({ pdfPath: 'role_fit_reports/co1/' + result.pdfPath.split('/').pop(), candidates: 3 });
-    expect(result.pdfPath).toMatch(/^role_fit_reports\/co1\/SSM_Role_Fit_Acme_Pty_Ltd_\d{4}-\d{2}-\d{2}\.pdf$/);
-    expect(db.uploadPdfToStorage).toHaveBeenCalledWith(env.reportsBucket, result.pdfPath, expect.any(Buffer));
+    expect(result).toEqual({ pdfPath: 'role_fit_reports/co1/' + pdfPath.split('/').pop(), candidates: 3 });
+    expect(pdfPath).toMatch(/^role_fit_reports\/co1\/SSM_Role_Fit_Acme_Pty_Ltd_\d{4}-\d{2}-\d{2}\.pdf$/);
+    expect(db.uploadPdfToStorage).toHaveBeenCalledWith(env.reportsBucket, pdfPath, expect.any(Buffer));
     expect(html()).toContain('Occupation: Chief Executives');
     expect(html().indexOf('Alice Fit')).toBeLessThan(html().indexOf('Bob Far')); // the better fit is listed first
   });
@@ -87,13 +89,41 @@ describe('processRoleFitReport', () => {
     expect(html()).not.toContain('Maybe Mo');
   });
 
-  it('fails loudly, uploading and emailing nothing, when nobody has both finished and consented', async () => {
-    setMembers([member('a1', 'No Consent', { consent: false }), member('a2', 'Unfinished', { status: 'submitted' })]);
-    await expect(processRoleFitReport('co1')).rejects.toThrow(/no candidate/);
+  it('tells the buyer, instead of leaving them waiting, when everyone finished but nobody consented', async () => {
+    setMembers([member('a1', 'No Consent', { consent: false }), member('a2', 'Also No', { consent: false })]);
+    const result = await processRoleFitReport('co1');
+    expect(sendRoleFitNoConsentEmail).toHaveBeenCalledWith('buyer@acme.test', 'Acme Pty Ltd');
+    expect(result).toEqual({ pdfPath: null, candidates: 0 });
+    // there is no report to upload, attach or record
     expect(db.uploadPdfToStorage).not.toHaveBeenCalled();
     expect(sendRoleFitReportEmail).not.toHaveBeenCalled();
     expect(db.markCompanyReport).not.toHaveBeenCalled();
   });
+
+  it('retries when the no-consent notice cannot be sent, so the buyer is not left without an answer', async () => {
+    setMembers([member('a1', 'No Consent', { consent: false })]);
+    vi.mocked(sendRoleFitNoConsentEmail).mockRejectedValue(new Error('resend down'));
+    await expect(processRoleFitReport('co1')).rejects.toThrow(/resend down/);
+  });
+
+  it('sends no notice when emails are disabled or there is no buyer address', async () => {
+    setMembers([member('a1', 'No Consent', { consent: false })]);
+    env.disableReportEmails = true;
+    await processRoleFitReport('co1');
+    env.disableReportEmails = false;
+    vi.mocked(db.fetchCompany).mockResolvedValue(company({ contact_email: null }));
+    await processRoleFitReport('co1');
+    expect(sendRoleFitNoConsentEmail).not.toHaveBeenCalled();
+  });
+
+  it('still fails loudly, without a notice, when nobody finished (that is not a consent problem)', async () => {
+    setMembers([member('a1', 'Unfinished', { status: 'submitted' })]);
+    await expect(processRoleFitReport('co1')).rejects.toThrow(/no candidate/);
+    expect(sendRoleFitNoConsentEmail).not.toHaveBeenCalled();
+    expect(db.uploadPdfToStorage).not.toHaveBeenCalled();
+    expect(db.markCompanyReport).not.toHaveBeenCalled();
+  });
+
 
   it('refuses a company that did not buy Role Fit, and an unknown occupation', async () => {
     vi.mocked(db.fetchCompany).mockResolvedValue(company({ report_kind: 'team' }));

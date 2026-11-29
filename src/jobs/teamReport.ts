@@ -26,6 +26,12 @@ export async function processTeamReport(
     throw new Error('Company not found');
   }
 
+  // A Role Fit buyer may only see candidates who agreed to share. The Team Dynamics report lists every member,
+  // so it must never be produced (even with force) for a Role Fit purchase; the Role Fit job applies the consent rule.
+  if (company.report_kind === 'role_fit') {
+    throw new Error(`Company ${companyId} is a Role Fit purchase: use the Role Fit report, not the team report`);
+  }
+
   if (company.team_report_generated && !force) {
     return {
       pdfUrl: String(company.team_pdf_url ?? ''),

@@ -74,5 +74,11 @@
       "Candidates ranked by how well their strengths fit the role",
       "Each candidate's aligned and misaligned strengths"
     ]
+  },
+  "noConsentEmail": {
+    "subject": "Your SSM® Role Fit report could not be produced",
+    "heading": "No candidate agreed to share their results",
+    "intro": "All invited candidates have completed their assessments, but none of them agreed to share their results with you, so there is nothing we can include in a Role Fit report. Candidates choose this themselves and we cannot override it.",
+    "nextSteps": "If you would like to discuss this, please reply to this email or contact us at the address below."
   }
 }

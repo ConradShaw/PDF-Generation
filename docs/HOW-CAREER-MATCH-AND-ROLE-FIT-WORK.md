@@ -63,7 +63,37 @@ Check: for Chief Executives the client's three sample candidates score 72.1%, 56
 
 ---
 
-## 3. How to edit report text (PDF and email)
+## 3. Pseudocode
+
+**Career Match**
+
+1. user = the person's six interest scores (R, I, A, S, E, C) from the 30 questions
+2. for each O*NET occupation: fit = correlation(user, occupation's six interest scores)
+3. shortlist = occupations with fit above 0, best fit first, at most 150
+4. for each occupation in shortlist:
+   - required[strength] = the occupation's value for that strength, rescaled to 0-100 within the occupation
+   - level[strength] = 100 x (12 - rank) / 11 (rank 1 = 100, rank 12 = 0)
+   - weight[strength] = 0.8 to the power (rank - 1)
+   - closeness[strength] = 1 - |level - required| / 100
+   - score = sum(weight x closeness) / sum(weight) x 100
+5. final = the 25 highest scores, best first
+6. stars = 5 minus floor(position x 5 / 25), where equal scores share the stars of the first of them
+
+**Role Fit**
+
+1. roleRank = rank the role's 12 mapped values (1 = highest; ties share the average position)
+2. for each strength s:
+   - shortfall[s] = max(0, candidateRank[s] - roleRank[s])
+   - weighted[s] = weight(position of s in the role) x shortfall[s]
+3. score = 1 - sum(weighted) / sum(weight(p) x max(0, 13 - 2p) for p = 1 to 11)
+4. stars and Job-Fit Category = the first row of the cut-off table that the score exceeds
+5. aligned = up to 3 of the candidate's top six with shortfall 0, in the role's order
+6. misaligned = up to 3 of the candidate's top six with shortfall above 0, largest weighted shortfall first
+7. report = candidates who answered Yes to sharing, ranked by score, best first
+
+---
+
+## 4. How to edit report text (PDF and email)
 
 All report wording is in plain text files; the layout is in separate files, so wording changes never touch the layout.
 

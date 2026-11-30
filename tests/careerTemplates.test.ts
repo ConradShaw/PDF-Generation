@@ -168,7 +168,7 @@ describe('career report: details a customer reads', () => {
     }
   });
 
-  it('draws each interest bar in proportion to the strongest area: the top area is full, half-strength is half, none is empty', () => {
+  it('draws each interest bar on a fixed 0–20 scale: 20 is full, 10 is half, 5 is a quarter, 0 is empty', () => {
     const html = render();
     const width = (area: string) => Number(html.match(new RegExp(`${area}</div>\\s*<div class="bar-track"><div class="bar-fill" style="width:(\\d+)%`))![1]);
     expect(width('Investigative')).toBe(100);
@@ -176,12 +176,24 @@ describe('career report: details a customer reads', () => {
     expect(width('Artistic')).toBe(50);
     expect(width('Social')).toBe(25);
     expect(width('Realistic')).toBe(0);
+    expect(width('Conventional')).toBe(0);
+    expect(html).toContain('data-scale="0-20"');
+    expect(html).toMatch(/bar-axis-track"><span>0<\/span><span>20<\/span>/);
+    expect(html).toContain('<div class="bar-score">20</div>');
+    expect(html).toContain('<div class="bar-score">10</div>');
+    expect(html).toContain('<div class="bar-score">5</div>');
   });
 
   it('draws empty bars, not NaN, for a customer whose interest scores are all zero', () => {
     const html = render({ riasec: { R: 0, I: 0, A: 0, S: 0, E: 0, C: 0 } });
     expect(html).not.toMatch(/width:NaN/);
     expect(html.match(/bar-fill" style="width:0%/g)).toHaveLength(6);
+  });
+
+  it('keeps bars within 0–100% when a score is above the 0–20 scale', () => {
+    const html = render({ riasec: { R: 0, I: 25, A: 0, S: 0, E: 0, C: 0 } });
+    const width = Number(html.match(/Investigative<\/div>\s*<div class="bar-track"><div class="bar-fill" style="width:(\d+)%/)![1]);
+    expect(width).toBe(100);
   });
 
   it('summarises with exactly the customer\'s top three strengths, not more', () => {

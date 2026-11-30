@@ -11,11 +11,19 @@ import {
   rowsHtml,
 } from './individual.js';
 
+/** Mini-IP Holland-area scores are 0–20; bars use this fixed domain (UAT). */
+const INTEREST_SCALE_MAX = 20;
+
 const CAREER_CSS = `
   .bar-row { display: flex; align-items: center; gap: 8px; margin: 3px 0; font-size: 10.5px; }
-  .bar-label { width: 90px; }
+  .bar-label { width: 90px; flex-shrink: 0; }
   .bar-track { flex: 1; background: #eee; height: 12px; }
   .bar-fill { background: #4d93d9; height: 12px; }
+  .bar-score { width: 22px; flex-shrink: 0; text-align: right; color: #555; }
+  .bar-axis { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; font-size: 9px; color: #666; }
+  .bar-axis-spacer { width: 90px; flex-shrink: 0; }
+  .bar-axis-track { flex: 1; display: flex; justify-content: space-between; border-top: 1px solid #ccc; padding-top: 2px; }
+  .bar-axis-score-spacer { width: 22px; flex-shrink: 0; }
   table.matches { width: 100%; border-collapse: collapse; font-size: 11px; }
   table.matches td { border-bottom: 1px solid #ddd; padding: 5px 4px; }
   table.matches td.rank { width: 34px; font-weight: bold; color: #555; }
@@ -33,14 +41,26 @@ export function starsHtml(n: number): string {
   return `<span data-stars="${n}">${star('#ba9354').repeat(n)}${star('#d9d9d9').repeat(STAR_LEVELS - n)}</span>`;
 }
 
+function interestBarWidth(score: number): number {
+  const pct = Math.round((score / INTEREST_SCALE_MAX) * 100);
+  return Math.max(0, Math.min(100, pct));
+}
+
 function interestBars(riasec: Riasec): string {
-  const max = Math.max(...Object.values(riasec)) || 1;
-  return (Object.keys(careerCopy.areas) as Array<keyof Riasec>)
-    .map(
-      (a) => `<div class="bar-row"><div class="bar-label">${careerCopy.areas[a]}</div>
-        <div class="bar-track"><div class="bar-fill" style="width:${Math.round((riasec[a] / max) * 100)}%"></div></div></div>`,
-    )
+  const rows = (Object.keys(careerCopy.areas) as Array<keyof Riasec>)
+    .map((a) => {
+      const score = riasec[a];
+      return `<div class="bar-row"><div class="bar-label">${careerCopy.areas[a]}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${interestBarWidth(score)}%"></div></div>
+        <div class="bar-score">${score}</div></div>`;
+    })
     .join('');
+  const axis = `<div class="bar-axis" data-scale="0-${INTEREST_SCALE_MAX}">
+      <div class="bar-axis-spacer"></div>
+      <div class="bar-axis-track"><span>0</span><span>${INTEREST_SCALE_MAX}</span></div>
+      <div class="bar-axis-score-spacer"></div>
+    </div>`;
+  return rows + axis;
 }
 
 /** "A, B and C" */

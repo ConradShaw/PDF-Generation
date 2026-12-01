@@ -3,8 +3,6 @@ import { TRAITS, type Trait } from '../scoring/traits.js';
 import {
   riasecFit,
   shortlistByInterest,
-  scoreOccupation,
-  starsForRank,
   matchCareers,
 } from './matching.js';
 import type { Occupation, Riasec } from './types.js';
@@ -68,14 +66,9 @@ describe('shortlistByInterest', () => {
     occ('flat', {}),
   ];
 
-  it('keeps the occupations whose interests fit best, up to the shortlist size', () => {
-    const kept = shortlistByInterest(investigativeUser, candidates, 1);
-    expect(kept.map((o) => o.code)).toEqual(['best']);
-  });
-
-  it('finds the best fit wherever it appears in the input list', () => {
-    const reversed = [...candidates].reverse(); // best now comes last
-    expect(shortlistByInterest(investigativeUser, reversed, 1).map((o) => o.code)).toEqual(['best']);
+  it('keeps every occupation with a positive interest fit and drops the rest: there is no cap on the pool', () => {
+    const many = Array.from({ length: 300 }, (_, i) => occ(`sci${i}`, { I: 7, R: 1 }));
+    expect(shortlistByInterest(investigativeUser, [...many, ...candidates])).toHaveLength(302);
   });
 
   it('orders the shortlist best fit first, and breaks exact ties by occupation code so results never depend on input order', () => {
@@ -83,101 +76,19 @@ describe('shortlistByInterest', () => {
     const tiedA = occ('a-code', { I: 7, R: 1 });
     const [best, good] = candidates;
     // best, tiedA and tiedB fit identically; 'good' fits less well. Input order is deliberately scrambled.
-    const ordered = shortlistByInterest(investigativeUser, [tiedB, good, best, tiedA], 10).map((o) => o.code);
+    const ordered = shortlistByInterest(investigativeUser, [tiedB, good, best, tiedA]).map((o) => o.code);
     expect(ordered).toEqual(['a-code', 'b-code', 'best', 'good']);
   });
 
   it('never includes an occupation that fits the user\'s interests negatively or not at all, even when the shortlist has room', () => {
-    const kept = shortlistByInterest(investigativeUser, candidates, 100);
+    const kept = shortlistByInterest(investigativeUser, candidates);
     expect(kept.map((o) => o.code).sort()).toEqual(['best', 'good']);
   });
 
   it('keeps every occupation for a user with no interest preference, instead of silently producing an empty report', () => {
     // Answering "Unsure" to all 30 questions gives six identical scores.
     const flat: Riasec = { R: 15, I: 15, A: 15, S: 15, E: 15, C: 15 };
-    expect(shortlistByInterest(flat, candidates, 1)).toHaveLength(candidates.length);
-  });
-});
-
-describe('scoreOccupation', () => {
-  it('weights the strongest strengths most: matching rank 1 beats matching rank 12', () => {
-    const ranks = ladderRanks();
-    const demandsTop = { ...flatRequirements(0), [TRAITS[0]]: 100 } as Record<Trait, number>;
-    const demandsBottom = { ...flatRequirements(0), [TRAITS[11]]: 100 } as Record<Trait, number>;
-    expect(scoreOccupation(ranks, occ('a', {}, demandsTop))).toBeGreaterThan(scoreOccupation(ranks, occ('b', {}, demandsBottom)));
-  });
-
-  it('stays within 0-100', () => {
-    const ranks = ladderRanks();
-    for (const v of [0, 50, 100]) {
-      const s = scoreOccupation(ranks, occ('x', {}, flatRequirements(v)));
-      expect(s).toBeGreaterThanOrEqual(0);
-      expect(s).toBeLessThanOrEqual(100);
-    }
-  });
-
-  it('scores a perfect profile match at 100', () => {
-    const ranks = ladderRanks();
-    const perfect = Object.fromEntries(TRAITS.map((t, i) => [t, (100 * (12 - (i + 1))) / 11])) as Record<Trait, number>;
-    expect(scoreOccupation(ranks, occ('p', {}, perfect))).toBeCloseTo(100, 6);
-  });
-
-  it('compares the shape of the demands, not their absolute level: an occupation that demands more of everything scores the same', () => {
-    const ranks = ladderRanks();
-    const shape = TRAITS.map((_, i) => (100 * (11 - i)) / 11);
-    const strict = Object.fromEntries(TRAITS.map((t, i) => [t, shape[i]])) as Record<Trait, number>;
-    const demandingEverything = Object.fromEntries(TRAITS.map((t, i) => [t, 50 + shape[i] / 2])) as Record<Trait, number>;
-    expect(scoreOccupation(ranks, occ('a', {}, demandingEverything))).toBeCloseTo(scoreOccupation(ranks, occ('b', {}, strict)), 6);
-  });
-
-  it('rates a perfect shape match above an occupation with no preference between strengths, and that above an opposite shape', () => {
-    const ranks = ladderRanks();
-    const levels = TRAITS.map((_, i) => (100 * (11 - i)) / 11);
-    const perfect = Object.fromEntries(TRAITS.map((t, i) => [t, levels[i]])) as Record<Trait, number>;
-    const opposite = Object.fromEntries(TRAITS.map((t, i) => [t, levels[11 - i]])) as Record<Trait, number>;
-    const flat = scoreOccupation(ranks, occ('flat', {}, flatRequirements(80)));
-    expect(scoreOccupation(ranks, occ('p', {}, perfect))).toBeGreaterThan(flat);
-    expect(flat).toBeGreaterThan(scoreOccupation(ranks, occ('o', {}, opposite)));
-  });
-
-  it('scores an occupation with no differences between strengths the same for every user, so it cannot dominate every list', () => {
-    const flat = occ('flat', {}, flatRequirements(80));
-    const reversed = Object.fromEntries(TRAITS.map((t, i) => [t, 12 - i]));
-    expect(scoreOccupation(ladderRanks(), flat)).toBeCloseTo(scoreOccupation(reversed, flat), 6);
-  });
-
-  it('fails loudly when a strength has no rank, instead of silently scoring NaN and tying every occupation', () => {
-    const { [TRAITS[3]]: _omitted, ...incomplete } = ladderRanks();
-    expect(() => scoreOccupation(incomplete, occ('x', {}))).toThrow(new RegExp(TRAITS[3]));
-  });
-
-  it('handles tied (fractional) ranks without producing NaN', () => {
-    const ranks = { ...ladderRanks(), [TRAITS[0]]: 1.5, [TRAITS[1]]: 1.5 };
-    expect(Number.isFinite(scoreOccupation(ranks, occ('t', {})))).toBe(true);
-  });
-});
-
-describe('starsForRank (equal groups of the list)', () => {
-  it('gives each star level an equal share of a list of 25: five results each, best first', () => {
-    const stars = Array.from({ length: 25 }, (_, i) => starsForRank(i, 25));
-    expect(stars.slice(0, 5)).toEqual([5, 5, 5, 5, 5]);
-    expect(stars.slice(5, 10)).toEqual([4, 4, 4, 4, 4]);
-    expect(stars.slice(10, 15)).toEqual([3, 3, 3, 3, 3]);
-    expect(stars.slice(15, 20)).toEqual([2, 2, 2, 2, 2]);
-    expect(stars.slice(20)).toEqual([1, 1, 1, 1, 1]);
-  });
-
-  it('keeps stars between 1 and 5, never rising down the list, for any list size', () => {
-    for (let n = 1; n <= 30; n++) {
-      const stars = Array.from({ length: n }, (_, i) => starsForRank(i, n));
-      expect(Math.min(...stars)).toBeGreaterThanOrEqual(1);
-      expect(Math.max(...stars)).toBeLessThanOrEqual(5);
-      expect(stars).toEqual([...stars].sort((a, b) => b - a));
-    }
-  });
-
-  it('gives the best result 5 stars even in a list of one', () => {
-    expect(starsForRank(0, 1)).toBe(5);
+    expect(shortlistByInterest(flat, candidates)).toHaveLength(candidates.length);
   });
 });
 
@@ -185,41 +96,34 @@ describe('matchCareers', () => {
   const science = Array.from({ length: 60 }, (_, i) => occ(`sci${i}`, { I: 7, R: 1 }, shapedRequirements(i)));
   const trades = Array.from({ length: 60 }, (_, i) => occ(`trade${i}`, { R: 7, I: 1 }, shapedRequirements(i)));
 
-  it('shortlists by interest, re-ranks by strengths, and returns the final 25 with ranks 1..25', () => {
+  it('drops negative-interest occupations, scores the rest, and returns the final 25 with ranks 1..25', () => {
     const result = matchCareers(ladderRanks(), investigativeUser, [...science, ...trades]);
     expect(result).toHaveLength(25);
     expect(result.every((r) => r.code.startsWith('sci'))).toBe(true);
     expect(result.map((r) => r.rank)).toEqual(Array.from({ length: 25 }, (_, i) => i + 1));
   });
 
-  it('orders the final list best fit first, with five results at each star level so the stars always tell results apart', () => {
-    const result = matchCareers(ladderRanks(), investigativeUser, science);
-    const stars = result.map((r) => r.stars);
-    expect(stars).toEqual([...stars].sort((a, b) => b - a));
-    for (const level of [5, 4, 3, 2, 1]) expect(stars.filter((s) => s === level)).toHaveLength(5);
+  it('stars are the Role Fit stars of the same person and occupation, whatever else is in the list', () => {
+    const perfect = occ('perfect', { I: 7, R: 1 }, Object.fromEntries(TRAITS.map((t, i) => [t, 100 - i * 8])) as Record<Trait, number>);
+    const reversed = occ('reversed', { I: 7, R: 1 }, Object.fromEntries(TRAITS.map((t, i) => [t, i * 8])) as Record<Trait, number>);
+    const alone = matchCareers(ladderRanks(), investigativeUser, [perfect, reversed]);
+    const crowd = matchCareers(ladderRanks(), investigativeUser, [perfect, reversed, ...science]);
+    for (const code of ['perfect', 'reversed']) {
+      expect(crowd.find((r) => r.code === code)?.stars ?? 1).toBe(alone.find((r) => r.code === code)!.stars);
+    }
+    expect(alone.find((r) => r.code === 'perfect')!.stars).toBe(5);
+    expect(alone.find((r) => r.code === 'reversed')!.stars).toBe(1);
   });
 
-  it('gives occupations with an identical fit the same stars, so a tie is never split across a star boundary', () => {
-    const same = Array.from({ length: 30 }, (_, i) => occ(`same${i}`, { I: 7, R: 1 }, shapedRequirements(3)));
-    const stars = new Set(matchCareers(ladderRanks(), investigativeUser, same).map((r) => r.stars));
-    expect(stars).toEqual(new Set([5]));
+  it('interest never changes a score: a worse interest fit with a better strengths fit still ranks higher', () => {
+    const perfect = Object.fromEntries(TRAITS.map((t, i) => [t, 100 - i * 8])) as Record<Trait, number>;
+    const strongInterest = Array.from({ length: 200 }, (_, i) => occ(`strong${i}`, { I: 7, R: 1 }, shapedRequirements(i)));
+    const weakerInterest = occ('a-weak', { I: 5, R: 3 }, perfect);
+    const result = matchCareers(ladderRanks(), investigativeUser, [...strongInterest, weakerInterest]);
+    expect(result[0].code).toBe('a-weak');
   });
 
-  it('considers only the best-interest shortlist (150, per the spec; change this test if the spec changes): an occupation outside it cannot win on strengths alone', () => {
-    const perfect = Object.fromEntries(TRAITS.map((t, i) => [t, (100 * (11 - i)) / 11])) as Record<Trait, number>;
-    const strongInterest = Array.from({ length: 150 }, (_, i) => occ(`strong${i}`, { I: 7, R: 1 }, shapedRequirements(i)));
-    const weakerInterest = Array.from({ length: 30 }, (_, i) => occ(`weak${i}`, { I: 5, R: 3 }, perfect));
-    const result = matchCareers(ladderRanks(), investigativeUser, [...strongInterest, ...weakerInterest]);
-    expect(result.some((r) => r.code.startsWith('weak'))).toBe(false);
-  });
-
-  it('spreads the stars over a shorter list too: five results get 5, 4, 3, 2 and 1 stars, not five stars each', () => {
-    const five = Array.from({ length: 5 }, (_, i) => occ(`sci${i}`, { I: 7, R: 1 }, shapedRequirements(i)));
-    const stars = matchCareers(ladderRanks(), investigativeUser, five).map((r) => r.stars);
-    expect(stars).toEqual([5, 4, 3, 2, 1]);
-  });
-
-  it('returns fewer than 25 when fewer occupations pass the interest shortlist', () => {
+  it('returns fewer than 25 when fewer occupations pass the interest filter', () => {
     expect(matchCareers(ladderRanks(), investigativeUser, [...science.slice(0, 5), ...trades])).toHaveLength(5);
   });
 

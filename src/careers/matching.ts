@@ -1,5 +1,5 @@
 import { fitScore, quintileOf, targetProfile } from '../rolefit/engine.js';
-import { FINAL_LIST_SIZE, RIASEC_AREAS } from './constants.js';
+import { MIN_LIST_SIZE, RIASEC_AREAS, STAR_LEVELS } from './constants.js';
 import type { Occupation, RatedOccupation, Riasec } from './types.js';
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -44,19 +44,24 @@ export function shortlistByInterest(
 }
 
 /**
- * Full pipeline (owner, 2 Dec 2026): the interest step only removes occupations with a negative or zero
- * interest correlation; it never changes a score. Every remaining occupation is then scored and starred
- * exactly as Role Fit does it (the client's workbook: same formula, same fixed star cut-offs), so a
- * person's stars for an occupation equal what Role Fit would give them for that role. The best 25 are shown.
+ * Full pipeline (owner and client, 2 Dec 2026): the interest step only removes occupations with a negative or
+ * zero interest correlation; it never changes a score. Every remaining occupation is scored and starred exactly
+ * as Role Fit does it (the client's workbook: same formula, same fixed star cut-offs). The report lists EVERY
+ * 5-star occupation, however many; when fewer than MIN_LIST_SIZE earn 5 stars it lists the best MIN_LIST_SIZE.
  */
 export function matchCareers(
   ranks: Record<string, number>,
   userRiasec: Riasec,
   occupations: Occupation[],
 ): RatedOccupation[] {
-  return shortlistByInterest(userRiasec, occupations)
-    .map((occ) => ({ occ, score: fitScore(ranks, targetProfile(occ)) }))
-    .sort((a, b) => b.score - a.score || a.occ.title.localeCompare(b.occ.title))
-    .slice(0, FINAL_LIST_SIZE)
-    .map((s, i) => ({ code: s.occ.code, title: s.occ.title, rank: i + 1, stars: quintileOf(s.score) }));
+  const rated = shortlistByInterest(userRiasec, occupations)
+    .map((occ) => {
+      const score = fitScore(ranks, targetProfile(occ));
+      return { occ, score, stars: quintileOf(score) };
+    })
+    .sort((a, b) => b.score - a.score || a.occ.title.localeCompare(b.occ.title));
+  const fiveStar = rated.filter((r) => r.stars === STAR_LEVELS).length;
+  return rated
+    .slice(0, Math.max(fiveStar, MIN_LIST_SIZE))
+    .map((s, i) => ({ code: s.occ.code, title: s.occ.title, rank: i + 1, stars: s.stars }));
 }

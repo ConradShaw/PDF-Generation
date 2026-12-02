@@ -62,8 +62,8 @@ plus Supabase and Resend secrets. Website `PDF_API_URL` should point at this ser
 - **Career Match**: `/jobs/career-match` takes the stored 66 answers plus the RIASEC result saved after payment
   (`career_match_purchases`): (1) the interest filter only removes occupations with a zero or negative interest
   correlation, (2) every remaining occupation is scored and starred with the Role Fit engine (`src/rolefit/engine.ts`:
-  same formula, same fixed star cut-offs), then the **final top 25** is shown.
-- Constants (list size, star levels) live in `src/careers/constants.ts`; scoring constants live in `src/rolefit/engine.ts`.
+  same formula, same fixed star cut-offs), then **every 5-star occupation** is listed (at least the best 25), about 40 to a page.
+- Constants (minimum list size, star levels) live in `src/careers/constants.ts`; scoring constants live in `src/rolefit/engine.ts`.
 - The strength formerly called Courage is now **Initiative**. Old question-database rows still say "Courage"; `src/scoring/fromAnswers.ts` maps them.
 
 ### Owner data (must be supplied before production)

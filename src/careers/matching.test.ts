@@ -96,11 +96,30 @@ describe('matchCareers', () => {
   const science = Array.from({ length: 60 }, (_, i) => occ(`sci${i}`, { I: 7, R: 1 }, shapedRequirements(i)));
   const trades = Array.from({ length: 60 }, (_, i) => occ(`trade${i}`, { R: 7, I: 1 }, shapedRequirements(i)));
 
-  it('drops negative-interest occupations, scores the rest, and returns the final 25 with ranks 1..25', () => {
+  const perfectReq = Object.fromEntries(TRAITS.map((t, i) => [t, 100 - i * 8])) as Record<Trait, number>;
+  const reversedReq = Object.fromEntries(TRAITS.map((t, i) => [t, i * 8])) as Record<Trait, number>;
+
+  it('drops negative-interest occupations, and numbers the list 1..n best first', () => {
     const result = matchCareers(ladderRanks(), investigativeUser, [...science, ...trades]);
-    expect(result).toHaveLength(25);
+    expect(result.length).toBeGreaterThanOrEqual(25);
     expect(result.every((r) => r.code.startsWith('sci'))).toBe(true);
-    expect(result.map((r) => r.rank)).toEqual(Array.from({ length: 25 }, (_, i) => i + 1));
+    expect(result.map((r) => r.rank)).toEqual(result.map((_, i) => i + 1));
+  });
+
+  it('lists EVERY 5-star occupation, not just 25: a client who earns 60 five-star matches sees all 60', () => {
+    const fives = Array.from({ length: 60 }, (_, i) => occ(`five${i}`, { I: 7, R: 1 }, perfectReq));
+    const result = matchCareers(ladderRanks(), investigativeUser, fives);
+    expect(result).toHaveLength(60);
+    expect(result.every((r) => r.stars === 5)).toBe(true);
+  });
+
+  it('with fewer than 25 five-star matches still lists the best 25, so the report is never nearly empty', () => {
+    const fives = Array.from({ length: 3 }, (_, i) => occ(`five${i}`, { I: 7, R: 1 }, perfectReq));
+    const weak = Array.from({ length: 40 }, (_, i) => occ(`weak${i}`, { I: 7, R: 1 }, reversedReq));
+    const result = matchCareers(ladderRanks(), investigativeUser, [...fives, ...weak]);
+    expect(result).toHaveLength(25);
+    expect(result.slice(0, 3).map((r) => r.stars)).toEqual([5, 5, 5]);
+    expect(result[24].stars).toBeLessThan(5);
   });
 
   it('stars are the Role Fit stars of the same person and occupation, whatever else is in the list', () => {
@@ -123,7 +142,7 @@ describe('matchCareers', () => {
     expect(result[0].code).toBe('a-weak');
   });
 
-  it('returns fewer than 25 when fewer occupations pass the interest filter', () => {
+  it('returns fewer than 25 only when fewer occupations pass the interest filter', () => {
     expect(matchCareers(ladderRanks(), investigativeUser, [...science.slice(0, 5), ...trades])).toHaveLength(5);
   });
 

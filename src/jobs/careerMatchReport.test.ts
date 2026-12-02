@@ -66,8 +66,8 @@ describe('processCareerMatchReport: success', () => {
     for (const t of TRAITS) expect(html).toContain(archetypeFor(t));
     expect(html.indexOf(archetypeFor('Empathy'))).toBeLessThan(html.indexOf(archetypeFor('Initiative')));
     expect(html).toContain('data-stars="5"');
-    expect(html.match(/data-stars="[1-5]"/g)).toHaveLength(25); // one star rating per occupation shown
-    expect(html).toContain('<td class="rank">25</td>'); // the final list is the top 25
+    expect(html.match(/data-stars="[1-5]"/g)!.length).toBeGreaterThanOrEqual(25); // every 5-star match, at least 25
+    expect(html).toContain('<td class="rank">25</td>');
     expect(html).toContain('CC BY 4.0');
   });
 

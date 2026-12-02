@@ -46,11 +46,9 @@ describe('career matching on the real O*NET data', () => {
     const ranks = { Foresight: 1, Discipline: 2, Initiative: 3, Confidence: 4, Objectivity: 5, Practicality: 6, Curiosity: 7, Discernment: 8, Fairness: 9, Tenacity: 10, Empathy: 11, Prudence: 12 };
     const itpm = occupations.find((o) => o.title === 'Information Technology Project Managers')!;
     expect(fitScore(ranks, targetProfile(itpm))).toBeCloseTo(0.62, 2);
-    const flatInterest = { R: 15, I: 15, A: 15, S: 15, E: 15, C: 15 };
-    const shown = matchCareers(ranks, flatInterest, occupations);
-    expect(shown.length).toBe(25);
-    const mine = matchCareers(ranks, { R: 5, I: 12, A: 6, S: 10, E: 22, C: 20 }, occupations);
-    const hit = mine.find((r) => r.title === itpm.title);
-    if (hit) expect(hit.stars).toBe(5);
+    // Interests like a project manager's guarantee a positive interest fit, so it must be listed with 5 stars.
+    const shown = matchCareers(ranks, itpm.riasec, occupations);
+    expect(shown.find((r) => r.title === itpm.title)?.stars).toBe(5);
+    expect(shown.length).toBeGreaterThanOrEqual(25);
   });
 });

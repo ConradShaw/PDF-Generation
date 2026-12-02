@@ -1,5 +1,5 @@
 import { fitScore, quintileOf, targetProfile } from '../rolefit/engine.js';
-import { MIN_LIST_SIZE, RIASEC_AREAS, STAR_LEVELS } from './constants.js';
+import { MIN_STARS, RIASEC_AREAS } from './constants.js';
 import type { Occupation, RatedOccupation, Riasec } from './types.js';
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -47,21 +47,19 @@ export function shortlistByInterest(
  * Full pipeline (owner and client, 2 Dec 2026): the interest step only removes occupations with a negative or
  * zero interest correlation; it never changes a score. Every remaining occupation is scored and starred exactly
  * as Role Fit does it (the client's workbook: same formula, same fixed star cut-offs). The report lists EVERY
- * 5-star occupation, however many; when fewer than MIN_LIST_SIZE earn 5 stars it lists the best MIN_LIST_SIZE.
+ * occupation with MIN_STARS or more, best first, however many; there is no minimum or maximum length.
  */
 export function matchCareers(
   ranks: Record<string, number>,
   userRiasec: Riasec,
   occupations: Occupation[],
 ): RatedOccupation[] {
-  const rated = shortlistByInterest(userRiasec, occupations)
+  return shortlistByInterest(userRiasec, occupations)
     .map((occ) => {
       const score = fitScore(ranks, targetProfile(occ));
       return { occ, score, stars: quintileOf(score) };
     })
-    .sort((a, b) => b.score - a.score || a.occ.title.localeCompare(b.occ.title));
-  const fiveStar = rated.filter((r) => r.stars === STAR_LEVELS).length;
-  return rated
-    .slice(0, Math.max(fiveStar, MIN_LIST_SIZE))
+    .filter((r) => r.stars >= MIN_STARS)
+    .sort((a, b) => b.score - a.score || a.occ.title.localeCompare(b.occ.title))
     .map((s, i) => ({ code: s.occ.code, title: s.occ.title, rank: i + 1, stars: s.stars }));
 }

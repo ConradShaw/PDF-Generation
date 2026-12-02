@@ -101,37 +101,32 @@ describe('matchCareers', () => {
 
   it('drops negative-interest occupations, and numbers the list 1..n best first', () => {
     const result = matchCareers(ladderRanks(), investigativeUser, [...science, ...trades]);
-    expect(result.length).toBeGreaterThanOrEqual(25);
+    expect(result.length).toBeGreaterThan(0);
     expect(result.every((r) => r.code.startsWith('sci'))).toBe(true);
     expect(result.map((r) => r.rank)).toEqual(result.map((_, i) => i + 1));
   });
 
-  it('lists EVERY 5-star occupation, not just 25: a client who earns 60 five-star matches sees all 60', () => {
+  it('lists EVERY 4- and 5-star occupation, not a fixed number: 60 five-star matches show all 60', () => {
     const fives = Array.from({ length: 60 }, (_, i) => occ(`five${i}`, { I: 7, R: 1 }, perfectReq));
     const result = matchCareers(ladderRanks(), investigativeUser, fives);
     expect(result).toHaveLength(60);
     expect(result.every((r) => r.stars === 5)).toBe(true);
   });
 
-  it('with fewer than 25 five-star matches still lists the best 25, so the report is never nearly empty', () => {
+  it('shows nothing below 4 stars, and never pads a short list: 3 strong matches give 3 rows', () => {
     const fives = Array.from({ length: 3 }, (_, i) => occ(`five${i}`, { I: 7, R: 1 }, perfectReq));
     const weak = Array.from({ length: 40 }, (_, i) => occ(`weak${i}`, { I: 7, R: 1 }, reversedReq));
     const result = matchCareers(ladderRanks(), investigativeUser, [...fives, ...weak]);
-    expect(result).toHaveLength(25);
-    expect(result.slice(0, 3).map((r) => r.stars)).toEqual([5, 5, 5]);
-    expect(result[24].stars).toBeLessThan(5);
+    expect(result).toHaveLength(3);
+    expect(result.every((r) => r.stars >= 4)).toBe(true);
   });
 
   it('stars are the Role Fit stars of the same person and occupation, whatever else is in the list', () => {
-    const perfect = occ('perfect', { I: 7, R: 1 }, Object.fromEntries(TRAITS.map((t, i) => [t, 100 - i * 8])) as Record<Trait, number>);
-    const reversed = occ('reversed', { I: 7, R: 1 }, Object.fromEntries(TRAITS.map((t, i) => [t, i * 8])) as Record<Trait, number>);
-    const alone = matchCareers(ladderRanks(), investigativeUser, [perfect, reversed]);
-    const crowd = matchCareers(ladderRanks(), investigativeUser, [perfect, reversed, ...science]);
-    for (const code of ['perfect', 'reversed']) {
-      expect(crowd.find((r) => r.code === code)?.stars ?? 1).toBe(alone.find((r) => r.code === code)!.stars);
-    }
-    expect(alone.find((r) => r.code === 'perfect')!.stars).toBe(5);
-    expect(alone.find((r) => r.code === 'reversed')!.stars).toBe(1);
+    const perfect = occ('perfect', { I: 7, R: 1 }, perfectReq);
+    const alone = matchCareers(ladderRanks(), investigativeUser, [perfect]);
+    const crowd = matchCareers(ladderRanks(), investigativeUser, [perfect, ...science]);
+    expect(alone[0].stars).toBe(5);
+    expect(crowd.find((r) => r.code === 'perfect')!.stars).toBe(5);
   });
 
   it('interest never changes a score: a worse interest fit with a better strengths fit still ranks higher', () => {
@@ -142,8 +137,9 @@ describe('matchCareers', () => {
     expect(result[0].code).toBe('a-weak');
   });
 
-  it('returns fewer than 25 only when fewer occupations pass the interest filter', () => {
-    expect(matchCareers(ladderRanks(), investigativeUser, [...science.slice(0, 5), ...trades])).toHaveLength(5);
+  it('never lists an occupation that failed the interest filter, even a perfect strengths match', () => {
+    const perfectTrades = Array.from({ length: 5 }, (_, i) => occ(`pt${i}`, { R: 7, I: 1 }, perfectReq));
+    expect(matchCareers(ladderRanks(), investigativeUser, perfectTrades)).toHaveLength(0);
   });
 
   it('does not expose the underlying score to templates', () => {

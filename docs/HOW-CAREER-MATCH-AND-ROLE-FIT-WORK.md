@@ -17,7 +17,7 @@ One person finds out which occupations fit their strengths and interests.
 
 Someone who pays and stops part-way can reopen their link and carry on where they left off.
 
-**The report has:** the 12 Work Archetypes (strongest first), a career interests chart, every 5-star occupation (at least 25) as star ratings, about 40 to a page, and the O*NET® acknowledgement. Stars use the Role Fit cut-offs (section 2).
+**The report has:** the 12 Work Archetypes (strongest first), a career interests chart, every 4- and 5-star occupation as star ratings, about 40 to a page, and the O*NET® acknowledgement. Stars use the Role Fit cut-offs (section 2).
 
 ---
 
@@ -60,8 +60,8 @@ Career Match uses the same scoring and star cut-offs as Role Fit. Interests only
 | 1. Interests | The 30 answers give six scores: Realistic, Investigative, Artistic, Social, Enterprising, Conventional. |
 | 2. Interest filter | Each O*NET® occupation has its own six scores. Measure how closely the person's pattern follows it (-1 to 1). Remove occupations below 0. Nothing else is removed and no score changes. |
 | 3. Score | Every remaining occupation is scored exactly as in the Role Fit table below: its 12 strengths are ranked, and the person is compared with that ranking. |
-| 4. The list | Show every occupation that earns 5 stars, best first, however many there are. If fewer than 25 earn 5 stars, show the best 25. |
-| 5. Stars | From the Role Fit cut-off table in section 2. The same person and occupation always get the same stars. |
+| 4. The list | Every occupation is given 1 to 5 stars. The report shows every occupation with 4 or 5 stars, best first, however many there are. 1 to 3 stars are not shown. |
+| 5. Stars | From the Role Fit cut-off table in section 2: 1 to 5 stars. The same person and occupation always get the same stars. |
 
 ### Role Fit
 

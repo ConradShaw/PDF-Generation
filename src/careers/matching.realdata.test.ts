@@ -49,6 +49,5 @@ describe('career matching on the real O*NET data', () => {
     // Interests like a project manager's guarantee a positive interest fit, so it must be listed with 5 stars.
     const shown = matchCareers(ranks, itpm.riasec, occupations);
     expect(shown.find((r) => r.title === itpm.title)?.stars).toBe(5);
-    expect(shown.length).toBeGreaterThanOrEqual(25);
   });
 });

@@ -3,8 +3,8 @@
  * every value lives here so a change never touches the algorithm.
  */
 
-/** The list shows every 5-star occupation, but never fewer than this many (client, 2 Dec 2026). */
-export const MIN_LIST_SIZE = 25;
+/** The list shows every occupation with at least this many stars (client, 2 Dec 2026). */
+export const MIN_STARS = 4;
 
 /** Stars run 1 to 5 (Role Fit quintiles). */
 export const STAR_LEVELS = 5;

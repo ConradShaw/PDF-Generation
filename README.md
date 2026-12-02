@@ -59,11 +59,11 @@ plus Supabase and Resend secrets. Website `PDF_API_URL` should point at this ser
 
 - **Free Strength Profile**: assessments of type `psychometrics` get a short report (12 ranked strengths,
   Work Archetype text for the #1 strength, unlock link) instead of the full individual report.
-- **Career Match**: `/jobs/career-match` runs two stages from the stored 66 answers plus the RIASEC result saved after payment
-  (`career_match_purchases`): (1) interest shortlist: the 150 occupations whose interests correlate best with the
-  customer's, (2) strengths re-rank (geometric weights on the customer's strength ranks), then the **final top 25** with
-  stars in equal groups of the list (five results per star level).
-- Constants (shortlist size, list size, weight ratio, star bands) live in `src/careers/constants.ts`.
+- **Career Match**: `/jobs/career-match` takes the stored 66 answers plus the RIASEC result saved after payment
+  (`career_match_purchases`): (1) the interest filter only removes occupations with a zero or negative interest
+  correlation, (2) every remaining occupation is scored and starred with the Role Fit engine (`src/rolefit/engine.ts`:
+  same formula, same fixed star cut-offs), then **every 5-star occupation** is listed (at least the best 25), about 40 to a page.
+- Constants (minimum list size, star levels) live in `src/careers/constants.ts`; scoring constants live in `src/rolefit/engine.ts`.
 - The strength formerly called Courage is now **Initiative**. Old question-database rows still say "Courage"; `src/scoring/fromAnswers.ts` maps them.
 
 ### Owner data (must be supplied before production)

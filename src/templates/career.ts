@@ -25,7 +25,7 @@ const CAREER_CSS = `
   .bar-axis-track { flex: 1; display: flex; justify-content: space-between; border-top: 1px solid #ccc; padding-top: 2px; }
   .bar-axis-score-spacer { width: 22px; flex-shrink: 0; }
   table.matches { width: 100%; border-collapse: collapse; font-size: 11px; }
-  table.matches td { border-bottom: 1px solid #ddd; padding: 5px 4px; }
+  table.matches td { border-bottom: 1px solid #ddd; padding: 3px 4px; }
   table.matches td.rank { width: 34px; font-weight: bold; color: #555; }
   table.matches td.stars { width: 110px; white-space: nowrap; }
   table.matches tr { page-break-inside: avoid; }

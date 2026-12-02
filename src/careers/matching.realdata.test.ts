@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { TRAITS } from '../scoring/traits.js';
 import { occupations } from './data.js';
-import { scoreOccupation } from './matching.js';
+import { fitScore, targetProfile } from '../rolefit/engine.js';
+import { matchCareers } from './matching.js';
 
 /** Deterministic pseudo-random numbers so the test never flakes. */
 function lcg(seed: number) {
@@ -12,7 +13,7 @@ function lcg(seed: number) {
 /** The 25 best strength fits among ALL occupations (before the interest shortlist). */
 const top25 = (ranks: Record<string, number>) =>
   occupations
-    .map((o) => ({ code: o.code, score: scoreOccupation(ranks, o) }))
+    .map((o) => ({ code: o.code, score: fitScore(ranks, targetProfile(o)) }))
     .sort((a, b) => b.score - a.score)
     .slice(0, 25)
     .map((s) => s.code);
@@ -38,5 +39,16 @@ describe('career matching on the real O*NET data', () => {
       for (const code of top25(ranks)) counts.set(code, (counts.get(code) ?? 0) + 1);
     }
     expect([...counts.values()].filter((c) => c >= users * 0.5).length).toBe(0);
+  });
+
+  it("gives Conrad's profile 5 stars for Information Technology Project Managers, as his manual workbook calculation does", () => {
+    // UAT 29 Nov 2026: his sheet gives 62.0% (Very Strong Fit); the report showed 1 star at position 23.
+    const ranks = { Foresight: 1, Discipline: 2, Initiative: 3, Confidence: 4, Objectivity: 5, Practicality: 6, Curiosity: 7, Discernment: 8, Fairness: 9, Tenacity: 10, Empathy: 11, Prudence: 12 };
+    const itpm = occupations.find((o) => o.title === 'Information Technology Project Managers')!;
+    expect(fitScore(ranks, targetProfile(itpm))).toBeCloseTo(0.62, 2);
+    // Interests like a project manager's guarantee a positive interest fit, so it must be listed with 5 stars.
+    const shown = matchCareers(ranks, itpm.riasec, occupations);
+    expect(shown.find((r) => r.title === itpm.title)?.stars).toBe(5);
+    expect(shown.length).toBeGreaterThanOrEqual(25);
   });
 });

@@ -80,5 +80,17 @@
     "heading": "No candidate agreed to share their results",
     "intro": "All invited candidates have completed their assessments, but none of them agreed to share their results with you, so there is nothing we can include in a Role Fit report. Candidates choose this themselves and we cannot override it.",
     "nextSteps": "If you would like to discuss this, please reply to this email or contact us at the address below."
+  },
+  "candidateEmail": {
+    "subject": "Your SSM® Role Fit – Shaw Strengths Matrix",
+    "heading": "Your SSM® Role Fit assessment is ready",
+    "intro": "Thank you for completing the Shaw Strengths Matrix® assessment as part of this Role Fit comparison. Your personalised report is attached to this email.",
+    "bullets": [
+      "Your ranked profile of 12 strengths",
+      "Insights into your top three Signature strengths",
+      "Your Work Archetype"
+    ],
+    "unlockIntro": "Want to know which careers fit your strengths? Unlock your full Career Matches report. You will not need to retake the assessment.",
+    "unlockButton": "Unlock Career Matches"
   }
 }

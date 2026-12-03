@@ -3,11 +3,12 @@ import { buildSurveyResultsFromDb } from '../scoring/fromAnswers.js';
 import { rankTraits } from '../scoring/tieBreaker.js';
 import {
   fetchAssessmentData,
+  fetchCompanyById,
   updateAssessmentStatus,
   uploadPdfToStorage,
   getSupabase,
 } from '../supabase.js';
-import { sendIndividualReportEmail, sendProfileReportEmail } from '../email.js';
+import { sendIndividualReportEmail, sendProfileReportEmail, sendRoleFitCandidateEmail } from '../email.js';
 import { htmlToPdf } from '../pdf/render.js';
 import {
   individualFilename,
@@ -43,8 +44,16 @@ export async function processIndividualReport(
     );
     const { ordered, ranks } = rankTraits(results);
 
-    // The free Strength Profile is the psychometrics route's report (no payment).
-    const isFreeProfile = assessment.assessment_type === 'psychometrics';
+    // The free Strength Profile is the psychometrics/strength-profile report (no payment). A Role Fit
+    // candidate's individual report is that same report: the UAT asks for it to be the Strength Profile,
+    // with the link to upgrade to Career Matches, rather than a second report of its own.
+    const isStrengthProfile =
+      assessment.assessment_type === 'psychometrics' ||
+      assessment.assessment_type === 'strength_profile';
+    const companyId = String(assessment.company_id ?? data.teamMember?.company_id ?? '');
+    const company = companyId ? await fetchCompanyById(companyId).catch(() => null) : null;
+    const isRoleFitCandidate = company?.report_kind === 'role_fit';
+    const isFreeProfile = isStrengthProfile || isRoleFitCandidate;
     if (isFreeProfile) assertOwnerDataReady();
     const unlockUrl = `${env.appUrl}/career-match/unlock?assessment=${assessmentId}`;
 
@@ -84,7 +93,17 @@ export async function processIndividualReport(
     const participantEmail = recipientEmail(assessment, demographics);
     if (participantEmail && !env.disableReportEmails) {
       try {
-        if (isFreeProfile) {
+        if (isRoleFitCandidate) {
+          // Same PDF as the Strength Profile, but the candidate is on a Role Fit purchase, so the
+          // email is named for it and leads with their Work Archetype (UAT v6).
+          await sendRoleFitCandidateEmail(
+            participantEmail,
+            firstName,
+            pdfBytes,
+            pdfFilename,
+            unlockUrl,
+          );
+        } else if (isStrengthProfile) {
           await sendProfileReportEmail(
             participantEmail,
             firstName,
@@ -130,11 +149,11 @@ async function checkAndEnqueueTeamReport(
   assessment: Record<string, unknown>,
   teamMember: Record<string, unknown> | null,
 ): Promise<void> {
-  if (!teamMember) return;
-
   const sb = getSupabase();
+  // The member row is the normal link, but a coupon checkout whose company lookup failed writes only
+  // company_id on the assessment. Reading both means a paid candidate still triggers the buyer's report.
   const companyId = String(
-    assessment.company_id ?? teamMember.company_id ?? '',
+    assessment.company_id ?? teamMember?.company_id ?? '',
   );
   if (!companyId) return;
 

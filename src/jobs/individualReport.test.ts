@@ -5,6 +5,7 @@ import { archetypeFor } from '../careers/data.js';
 
 vi.mock('../supabase.js', () => ({
   fetchAssessmentData: vi.fn(),
+  fetchCompanyById: vi.fn(),
   updateAssessmentStatus: vi.fn(),
   uploadPdfToStorage: vi.fn(),
   getSupabase: vi.fn(),
@@ -13,6 +14,7 @@ vi.mock('../pdf/render.js', () => ({ htmlToPdf: vi.fn(async () => Buffer.from('%
 vi.mock('../email.js', () => ({
   sendIndividualReportEmail: vi.fn(),
   sendProfileReportEmail: vi.fn(),
+  sendRoleFitCandidateEmail: vi.fn(),
 }));
 vi.mock('../queue/queues.js', () => ({ enqueueTeamReport: vi.fn() }));
 // Keep the real data, but make the production guard observable and controllable.
@@ -24,13 +26,27 @@ vi.mock('../careers/data.js', async (importOriginal) => ({
 import { env } from '../env.js';
 import * as db from '../supabase.js';
 import { htmlToPdf } from '../pdf/render.js';
-import { sendIndividualReportEmail, sendProfileReportEmail } from '../email.js';
+import { sendIndividualReportEmail, sendProfileReportEmail, sendRoleFitCandidateEmail } from '../email.js';
 import { assertOwnerDataReady } from '../careers/data.js';
 import { processIndividualReport } from './individualReport.js';
 
 const finalStatus = () => vi.mocked(db.updateAssessmentStatus).mock.calls.at(-1)?.[1];
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  // checkAndEnqueueTeamReport reads the company/members; a null company makes it stop early, which
+  // is all these report tests need (the Role Fit job itself is covered by roleFitReport.test.ts).
+  const chain: Record<string, unknown> = {};
+  const builder: unknown = new Proxy(chain, {
+    get: (_t, prop: string) =>
+      prop === 'then'
+        ? (resolve: (v: unknown) => unknown) => Promise.resolve({ data: null, error: null }).then(resolve)
+        : prop === 'single'
+          ? () => Promise.resolve({ data: null, error: null })
+          : () => builder,
+  });
+  vi.mocked(db.getSupabase).mockReturnValue({ from: () => builder } as never);
+});
 afterEach(() => {
   env.isProduction = false;
 });
@@ -112,5 +128,65 @@ describe('processIndividualReport: paid individual assessment', () => {
     expect(sendIndividualReportEmail).toHaveBeenCalled();
     expect(sendProfileReportEmail).not.toHaveBeenCalled();
     expect(finalStatus()).toBe('completed');
+  });
+});
+
+describe('processIndividualReport: the free Strength Profile route', () => {
+  it('renders the profile and emails it, the same as the psychometrics route', async () => {
+    vi.mocked(db.fetchAssessmentData).mockResolvedValue(ladderBundle({ assessment_type: 'strength_profile' }));
+
+    await processIndividualReport('assess-1');
+
+    const html = vi.mocked(htmlToPdf).mock.calls[0][0];
+    expect(html).toContain('Strength Profile');
+    expect(html).toContain('Your Work Archetype');
+    expect(sendProfileReportEmail).toHaveBeenCalled();
+    expect(sendIndividualReportEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe('processIndividualReport: a Role Fit candidate', () => {
+  beforeEach(() => {
+    // The candidate paid with the buyer's coupon, so the assessment carries the company.
+    vi.mocked(db.fetchAssessmentData).mockResolvedValue(
+      ladderBundle({ assessment_type: 'participants', company_id: 'co1' }),
+    );
+    vi.mocked(db.fetchCompanyById).mockResolvedValue({
+      id: 'co1',
+      company_name: 'Acme Pty Ltd',
+      team_name: 'Sales',
+      contact_email: 'buyer@acme.test',
+      team_size: 2,
+      report_kind: 'role_fit',
+      target_occupation_code: '11-1011.00',
+      team_pdf_url: null,
+    });
+  });
+
+  it('gets the Strength Profile report, not the full individual report (UAT v6)', async () => {
+    await processIndividualReport('assess-1');
+
+    const html = vi.mocked(htmlToPdf).mock.calls[0][0];
+    expect(html).toContain('Your Work Archetype');
+    expect(html).not.toContain('Mapping to O*NET');
+    expect(sendProfileReportEmail).not.toHaveBeenCalled();
+    expect(sendIndividualReportEmail).not.toHaveBeenCalled();
+  });
+
+  it('gets the Role Fit named email, with the Career Matches upgrade link', async () => {
+    await processIndividualReport('assess-1');
+
+    expect(sendRoleFitCandidateEmail).toHaveBeenCalledWith(
+      'ada@example.com',
+      'Ada',
+      expect.any(Buffer),
+      expect.stringContaining('Strength_Profile'),
+      `${env.appUrl}/career-match/unlock?assessment=assess-1`,
+    );
+  });
+
+  it('still checks the owner-data guard, because the profile now uses the archetype text', async () => {
+    await processIndividualReport('assess-1');
+    expect(assertOwnerDataReady).toHaveBeenCalled();
   });
 });

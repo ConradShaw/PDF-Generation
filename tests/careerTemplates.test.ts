@@ -65,6 +65,28 @@ describe('free Strength Profile', () => {
     });
     expect(unsafe).not.toContain('<script>x</script>');
   });
+
+  it('has the title page, overview and SSM Matrix the UAT says are already in the Role Fit report', () => {
+    expect(html).toContain('Prepared for: Ada Lovelace');
+    expect(html).toContain('About This Report');
+    expect(html).toContain('Report Contents');
+    expect(html).toContain('Shaw Strengths Matrix®');
+    expect(html).toContain('Temporal Preferences'); // the matrix chart itself
+  });
+
+  it('puts the Work Archetype on a page of its own, as a full page', () => {
+    // Five pages: title, overview, matrix, archetype, strengths.
+    const pages = html.split('<section class="page">');
+    expect(pages).toHaveLength(6); // the document head, then five pages
+    expect(pages[4]).toContain('THE-INITIATIVE-ARCHETYPE');
+    expect(pages[4]).not.toContain('Your 12 Ranked Strengths');
+  });
+
+  it('numbers the strengths and keeps the unlock offer on the strengths page', () => {
+    const strengthsPage = html.split('<section class="page">')[5];
+    expect(strengthsPage).toContain('Your 12 Ranked Strengths');
+    expect(strengthsPage).toContain('Unlock Career Matches');
+  });
 });
 
 describe('paid Career Matches report', () => {
@@ -132,11 +154,11 @@ describe('paid Career Matches report', () => {
     expect(html).toContain('Changes were made');
   });
 
-  it('shows the Work Archetype of all 12 strengths, in rank order', () => {
-    for (const t of TRAITS) expect(html).toContain(`ARCHETYPE-OF-${t}`);
-    expect(html.indexOf('ARCHETYPE-OF-Initiative')).toBeLessThan(html.indexOf('ARCHETYPE-OF-Empathy'));
+  it('shows the Work Archetype of the #1 strength only, on its own page, exactly as the Strength Profile does', () => {
+    // UAT v7: "Work Archetype should be made into a one full page, based on the top strength (only)".
+    expect(html).toContain('ARCHETYPE-OF-Initiative');
+    for (const t of TRAITS.slice(1)) expect(html).not.toContain(`ARCHETYPE-OF-${t}`);
   });
-
   it('contains everything in the free profile (archetype for #1, strengths with descriptions), so paying never means getting less', () => {
     expect(html).toContain('ARCHETYPE-OF-Initiative');
     for (const t of TRAITS) expect(html).toContain(t);
@@ -206,8 +228,26 @@ describe('career report: details a customer reads', () => {
   });
 
   it('numbers the archetypes 1 to 12 in rank order, each with its strength name', () => {
+    // The archetype page now carries the #1 strength only (UAT v7); every strength is still named
+    // in the ranked table on its own page.
     const html = render();
-    TRAITS.forEach((t, i) => expect(html).toContain(`${i + 1}. ${t}:`));
+    expect(html).toContain('<b>Initiative</b>');
+    TRAITS.forEach((t) => expect(html).toContain(t));
+  });
+
+  it('puts a colour key for the six interest areas under the chart, plus what a longer bar means', () => {
+    const html = render();
+    expect(html).toContain('legend-swatch');
+    expect(html).toContain('Realistic: ');
+    expect(html).toContain('Conventional: ');
+    expect(html).toContain('0–20 scale');
+  });
+
+  it('keeps the ranked strengths on one page instead of splitting the table', () => {
+    const pages = render().split('<section class="page">');
+    const strengthsPage = pages[3];
+    expect(strengthsPage).toContain('Your Ranked Strengths');
+    expect(strengthsPage).not.toContain('Your Career Interests');
   });
 
   it('describes every strength in the ranked table', () => {

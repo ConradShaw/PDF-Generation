@@ -59,12 +59,13 @@ describe('processCareerMatchReport: success', () => {
     expect(updates()[1]).toMatchObject({ pdf_storage_path: pdfPath, emailed_at: expect.any(String) });
   });
 
-  it('renders the Work Archetype of all 12 strengths, the #1 strength first, plus star ratings and the O*NET attribution', async () => {
+  it('renders the Work Archetype of the #1 strength only, plus star ratings and the O*NET attribution', async () => {
     vi.mocked(db.fetchAssessmentData).mockResolvedValue(ladderBundle({}, undefined, ['Empathy', ...TRAITS.filter((t) => t !== 'Empathy')]));
     await processCareerMatchReport('p1');
     const html = vi.mocked(htmlToPdf).mock.calls[0][0];
-    for (const t of TRAITS) expect(html).toContain(archetypeFor(t));
-    expect(html.indexOf(archetypeFor('Empathy'))).toBeLessThan(html.indexOf(archetypeFor('Initiative')));
+    // UAT v7: one full archetype page, based on the top strength only.
+    expect(html).toContain(archetypeFor('Empathy'));
+    for (const t of TRAITS.filter((t) => t !== 'Empathy')) expect(html).not.toContain(archetypeFor(t));
     expect(html).toContain('data-stars="5"');
     const stars = (html.match(/data-stars="[1-5]"/g) ?? []).map((s) => Number(s[12]));
     expect(stars.length).toBeGreaterThan(0);

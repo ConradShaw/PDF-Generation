@@ -157,6 +157,17 @@ export async function fetchCompany(companyId: string): Promise<CompanyRow> {
   return data as CompanyRow;
 }
 
+/** Like fetchCompany, but for callers that only need the kind and must not fail the job if it is missing. */
+export async function fetchCompanyById(companyId: string): Promise<CompanyRow | null> {
+  const { data, error } = await getSupabase()
+    .from('companies')
+    .select('id, company_name, team_name, contact_email, team_size, report_kind, target_occupation_code, team_pdf_url')
+    .eq('id', companyId)
+    .maybeSingle();
+  if (error) throw error;
+  return (data as CompanyRow | null) ?? null;
+}
+
 export async function fetchMemberAssessmentIds(companyId: string): Promise<string[]> {
   const { data, error } = await getSupabase()
     .from('team_assessment_members')

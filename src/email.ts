@@ -137,9 +137,29 @@ export async function sendProfileReportEmail(
   });
 }
 
-/** Paid Career Matches email: full report attached. */
-export async function sendCareerMatchEmail(
+/** Role Fit candidate email: the same Strength Profile report, named for the Role Fit purchase. */
+export async function sendRoleFitCandidateEmail(
   email: string,
+  name: string,
+  pdfBytes: Buffer,
+  pdfFilename: string,
+  unlockUrl: string,
+): Promise<void> {
+  const e = roleFitCopy.candidateEmail;
+  const extraHtml = `<div style="margin: 24px 0; text-align: center;">
+    <p>${e.unlockIntro}</p>
+    <a href="${escapeHtml(unlockUrl)}" style="display:inline-block;background:#007697;color:#fff;padding:12px 22px;text-decoration:none;font-weight:bold;border-radius:4px;">${e.unlockButton}</a>
+  </div>`;
+  await sendEmailViaResend({
+    to: email,
+    subject: e.subject,
+    html: reportEmailHtml({ heading: e.heading, name, intro: e.intro, bullets: e.bullets, extraHtml }),
+    attachments: [{ filename: pdfFilename, content: pdfBytes.toString('base64') }],
+  });
+}
+
+/** Paid Career Matches email: full report attached. */
+export async function sendCareerMatchEmail(  email: string,
   name: string,
   pdfBytes: Buffer,
   pdfFilename: string,

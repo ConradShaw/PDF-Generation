@@ -1,15 +1,19 @@
-import { careerCopy, individualCopy } from '../copy/index.js';
+import { careerCopy, individualCopy, profileCopy } from '../copy/index.js';
 import { STAR_LEVELS } from '../careers/constants.js';
 import type { RatedOccupation, Riasec } from '../careers/types.js';
 import { escapeHtml } from '../html.js';
 import { fileSafe } from '../filenames.js';
+import { formatLongDate, logoDataUri } from './individual.js';
 import {
-  BASE_CSS,
-  buildRows,
-  formatLongDate,
-  logoDataUri,
-  rowsHtml,
-} from './individual.js';
+  archetypePage,
+  matrixPage,
+  overviewPage,
+  pageHeader,
+  paragraphs,
+  rankedStrengthsPage,
+  reportDocument,
+  titlePage,
+} from './shell.js';
 
 /** Mini-IP Holland-area scores are 0–20; bars use this fixed domain (UAT). */
 const INTEREST_SCALE_MAX = 20;
@@ -30,14 +34,12 @@ const CAREER_CSS = `
   table.matches td.stars { width: 110px; white-space: nowrap; }
   table.matches tr { page-break-inside: avoid; }
   .attribution { font-size: 8.5px; margin-top: 14px; color: #444; }
-  .archetype { border: 2px solid #4d93d9; background: #eef6fd; padding: 16px; margin: 14px 0; font-size: 12px; line-height: 1.6; }
-  .archetype h3 { margin: 0 0 8px; font-size: 16px; }
-  .archetype p { margin: 0 0 10px; }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 9.5px; }
-  .legend-item { white-space: nowrap; }
-  .legend-swatch { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border: 1px solid #999; vertical-align: middle; }
-  .legend-note { font-size: 9px; color: #444; margin: 6px 0 0; }
-  .interests-gap { margin-top: 26px; }
+  table.legend { width: 100%; border-collapse: collapse; font-size: 9px; margin-top: 18px; }
+  table.legend th, table.legend td { border: 1px solid #000; padding: 4px 5px; vertical-align: top; }
+  table.legend th { background: #f3f3f3; }
+  table.legend td.score { width: 52px; text-align: center; font-weight: bold; }
+  table.legend td.name { width: 82px; }
+  .interests-gap { margin-top: 18px; }
 `;
 
 const star = (fill: string) =>
@@ -72,15 +74,30 @@ function interestBars(riasec: Riasec): string {
   return rows + axis;
 }
 
-/** The key the UAT asks for under the chart: a swatch per interest area, plus what a longer bar means. */
+/**
+ * The key under the chart, as the template supplies it (UAT v8): one row per interest area in the
+ * fixed R-I-A-S-E-C order, with its O*NET description and the person's raw score. Printing the
+ * scores again means the legend stays useful in black and white, where the bar colours are lost.
+ */
 function interestLegend(riasec: Riasec): string {
-  const items = (Object.keys(careerCopy.areas) as Array<keyof Riasec>)
-    .map(
-      (a, i) =>
-        `<span class="legend-item"><span class="legend-swatch" style="background:${AREA_COLORS[i]}"></span>${careerCopy.areas[a]}: ${riasec[a]}</span>`,
-    )
+  const rows = (Object.keys(careerCopy.areas) as Array<keyof Riasec>)
+    .map((a, i) => {
+      const description = careerCopy.areaDescriptions[a] ?? '';
+      return `<tr>
+        <td class="score">${riasec[a]}</td>
+        <td class="name"><span class="legend-swatch" style="background:${AREA_COLORS[i]}"></span>${careerCopy.areas[a]}</td>
+        <td>${escapeHtml(description)}</td>
+      </tr>`;
+    })
     .join('');
-  return `<div class="legend">${items}</div>
+  return `<table class="legend">
+      <thead><tr>
+        <th>${careerCopy.legendScoreHeading}</th>
+        <th>Interest</th>
+        <th>${careerCopy.legendHeading}</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
     <p class="legend-note">${careerCopy.legendNote}</p>`;
 }
 
@@ -104,7 +121,13 @@ export function summarySentence(riasec: Riasec, topStrengths: string[]): string 
     : careerCopy.summaryStrengthsOnly.replace('{strengths}', strengths);
 }
 
-/** Paid report. Occupations are shown as stars only; within a star level they are alphabetical. */
+/**
+ * Paid report. UAT v8: identical to the free Strength Profile (same title page with the logo, ABN
+ * and disclaimers, overview, SSM Matrix, one-page Work Archetype and the ranked strengths with
+ * their how-to-read box), plus two sections: O*NET® RIASEC Career Interests and Career Matches.
+ * The shared pages come from `shell.ts`, so the two reports cannot drift apart again.
+ * Occupations are shown as stars only; within a star level they are alphabetical.
+ */
 export function renderCareerHtml(opts: {
   first: string;
   last: string;
@@ -120,11 +143,6 @@ export function renderCareerHtml(opts: {
   const copy = careerCopy;
   const name = `${opts.first} ${opts.last}`;
   const logo = logoDataUri();
-  const strengths = rowsHtml(
-    buildRows(opts.orderedTraits, opts.ranks),
-    (row) =>
-      `<td>${individualCopy.descriptions[row.trait as keyof typeof individualCopy.descriptions] ?? ''}</td>`,
-  );
   const matchRows = [...opts.matches]
     .sort((a, b) => a.rank - b.rank)
     .map(
@@ -133,56 +151,43 @@ export function renderCareerHtml(opts: {
     )
     .join('');
   const summary = summarySentence(opts.riasec, opts.orderedTraits.slice(0, 3));
-  const header = (page: number, subtitle: string) => `
-    <div class="hdr"><div>Shaw Strengths Matrix® Assessment</div><div>${escapeHtml(name)} | Page ${page}</div></div>
-    <h2>${subtitle}</h2><div style="height:8px"></div>`;
-  // One page for the Work Archetypes, as the UAT asks: the paid report's page 2, using the #1
-  // strength only, so it matches the Strength Profile exactly.
-  const topArchetype = opts.archetypes[0];
-  const archetypeIntro = topArchetype
-    ? copy.archetypeIntroSingle.replace('{trait}', `<b>${escapeHtml(topArchetype.trait)}</b>`)
-    : copy.archetypeIntro;
 
-  return `<!DOCTYPE html>
-<html><head><meta charset="utf-8"><style>${BASE_CSS}${CAREER_CSS}</style></head>
-<body>
+  const body = [
+    titlePage({ title: copy.reportTitle, name, dateStr: opts.dateStr, legal: profileCopy.legal }),
+    overviewPage({ name, page: 2, copy: { ...profileCopy, contents: profileCopy.contentsCareer } }),
+    matrixPage({ name, page: 3, copy: profileCopy }),
+    archetypePage({
+      name,
+      page: 4,
+      heading: profileCopy.archetypeHeading,
+      intro: profileCopy.archetypeIntro,
+      introTied: profileCopy.archetypeIntroTied,
+      // The page uses the #1 strength only, so it matches the free Strength Profile exactly.
+      archetypes: opts.archetypes.slice(0, 1),
+    }),
+    rankedStrengthsPage({
+      name,
+      page: 5,
+      orderedTraits: opts.orderedTraits,
+      ranks: opts.ranks,
+      copy: {
+        heading: profileCopy.strengthsHeading,
+        note: profileCopy.howToReadStrengths,
+        descriptions: individualCopy.descriptions,
+      },
+    }).html,
+    `
   <section class="page">
-    <h1>${copy.reportTitle}</h1>
-    <div class="gold-bar"></div>
-    <div class="box">
-      <div><b>Prepared for: ${escapeHtml(name)}</b></div>
-      <div><b>Date: ${escapeHtml(formatLongDate(opts.dateStr))}</b></div>
-    </div>
-    <p>${copy.intro}</p>
-  </section>
-
-  <section class="page">
-    ${header(2, copy.archetypeHeading)}
-    <div class="archetype">
-      <p>${archetypeIntro}</p>
-      ${topArchetype ? `<p>${escapeHtml(topArchetype.text)}</p>` : ''}
-    </div>
-  </section>
-
-  <section class="page">
-    ${header(3, 'Your Ranked Strengths')}
-    <table class="results">
-      <thead><tr><th>Rank</th><th>Category</th><th>SSM Strength®</th><th>Description</th></tr></thead>
-      <tbody>${strengths}</tbody>
-    </table>
-  </section>
-
-  <section class="page">
-    ${header(4, copy.interestsHeading)}
+    ${pageHeader(name, 6, copy.interestsHeading)}
     <p style="font-size:10px">${copy.interestsNote}</p>
     <div class="interests-gap">
       ${interestBars(opts.riasec)}
-      ${interestLegend(opts.riasec)}
     </div>
-  </section>
-
+    ${interestLegend(opts.riasec)}
+  </section>`,
+    `
   <section class="page">
-    ${header(5, copy.matchesHeading)}
+    ${pageHeader(name, 7, copy.matchesHeading)}
     <p style="font-size:10px">${copy.matchesNote}</p>
     <table class="matches"><tbody>${matchRows}</tbody></table>
     <p><b>${escapeHtml(summary)}</b></p>
@@ -192,8 +197,10 @@ export function renderCareerHtml(opts: {
       ${logo ? `<img src="${logo}" alt="ShawSight"/>` : ''}
       <div>ShawSight Pty Ltd &nbsp;|&nbsp; ABN: 38688414557</div>
     </div>
-  </section>
-</body></html>`;
+  </section>`,
+  ].join('');
+
+  return reportDocument(CAREER_CSS, body);
 }
 
 export function careerFilename(first: string, last: string, dateStr: string): string {

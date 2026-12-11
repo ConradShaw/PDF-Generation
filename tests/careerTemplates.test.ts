@@ -87,6 +87,13 @@ describe('free Strength Profile', () => {
     expect(strengthsPage).toContain('Your 12 Ranked Strengths');
     expect(strengthsPage).toContain('Unlock Career Matches');
   });
+
+  it('carries the how-to-read box under the ranked strengths (UAT v8)', () => {
+    const strengthsPage = html.split('<section class="page">')[5];
+    expect(strengthsPage).toContain('How to Read This Chart');
+    expect(strengthsPage).toContain('Signature Strengths');
+    expect(strengthsPage).toContain('Situational Strengths');
+  });
 });
 
 describe('paid Career Matches report', () => {
@@ -166,6 +173,81 @@ describe('paid Career Matches report', () => {
   });
 });
 
+describe('Career Matches is the Strength Profile plus two sections (UAT v8)', () => {
+  const profileHtml = renderProfileHtml({
+    first: 'Ada',
+    last: 'Lovelace',
+    dateStr: '2026-11-19',
+    orderedTraits: ordered,
+    ranks,
+    archetypes: [{ trait: 'Initiative', text: 'ARCHETYPE-OF-Initiative' }],
+    unlockUrl: 'https://shawsight.test/career-match/unlock?assessment=abc',
+  });
+  const careerHtml = renderCareerHtml({
+    first: 'Ada',
+    last: 'Lovelace',
+    dateStr: '2026-11-19',
+    orderedTraits: ordered,
+    ranks,
+    riasec: { R: 5, I: 25, A: 10, S: 10, E: 15, C: 5 },
+    matches: [{ code: '11-1011.00', title: 'Chief Executives', rank: 1, stars: 5 }],
+    archetypes: [{ trait: 'Initiative', text: 'ARCHETYPE-OF-Initiative' }],
+    attribution: 'O*NET 31.0 Database by USDOL/ETA. CC BY 4.0.',
+  });
+  const pages = (html: string) => html.split('<section class="page">').slice(1);
+
+  /** The headings a report prints, in the order it prints them. */
+  const headings = (html: string) =>
+    pages(html).map((page) => (page.match(/<h2>(.*?)<\/h2>/) ?? [])[1] ?? 'title');
+
+  it('renders every page the free report prints, in the same order, before its own two', () => {
+    const free = headings(profileHtml);
+    const paid = headings(careerHtml);
+    expect(paid.slice(0, free.length)).toEqual(free);
+    expect(free).toHaveLength(5);
+  });
+
+  it('adds exactly the two Career Matches sections', () => {
+    expect(headings(careerHtml).slice(5)).toEqual([
+      'O*NET® RIASEC Career Interests',
+      'Your Career Matches',
+    ]);
+  });
+
+  it('carries the title page assets a buyer must not lose: logo, ABN and the legal disclaimers', () => {
+    for (const expected of ['ABN: 38688414557', 'ShawSight Pty Ltd', 'registered trademark', 'Copyright 2025']) {
+      expect(profileHtml).toContain(expected);
+      expect(careerHtml).toContain(expected);
+    }
+  });
+
+  it('carries the overview and the matrix, with the same wording the free report uses', () => {
+    for (const expected of ['About This Report', 'Report Contents', 'Temporal Preferences', 'How to Read This Chart']) {
+      expect(profileHtml).toContain(expected);
+      expect(careerHtml).toContain(expected);
+    }
+  });
+
+  it('lists the two extra chapters in the paid table of contents only', () => {
+    expect(careerHtml).toContain('4) O*NET® RIASEC Career Interests');
+    expect(careerHtml).toContain('5) Career Matches');
+    expect(profileHtml).not.toContain('4) O*NET® RIASEC Career Interests');
+  });
+
+  it('keeps the paid report free of the upsell, because the buyer already owns it', () => {
+    expect(profileHtml).toContain('Unlock Career Matches');
+    expect(careerHtml).not.toContain('Unlock Career Matches');
+  });
+
+  it('bolds the lead phrases in the overview and the matrix, as the UAT asks', () => {
+    // UAT v8: "Overview page / Matrix page – is there a reason bold font is missing from comments?"
+    for (const expected of ['<b>SSM® Character Strengths</b>', '<b>personality</b>', '<b>Shaw Strengths Matrix® (SSM®)</b>']) {
+      expect(profileHtml).toContain(expected);
+      expect(careerHtml).toContain(expected);
+    }
+  });
+});
+
 describe('career report: details a customer reads', () => {
   const render = (over: Partial<Parameters<typeof renderCareerHtml>[0]> = {}) =>
     renderCareerHtml({
@@ -235,19 +317,43 @@ describe('career report: details a customer reads', () => {
     TRAITS.forEach((t) => expect(html).toContain(t));
   });
 
-  it('puts a colour key for the six interest areas under the chart, plus what a longer bar means', () => {
+  it('puts the template\'s interest key under the chart: each area with its description and raw score', () => {
     const html = render();
+    // UAT v8: the key is the template table (Raw Score | Interest | Description), not a colour key.
     expect(html).toContain('legend-swatch');
-    expect(html).toContain('Realistic: ');
-    expect(html).toContain('Conventional: ');
+    expect(html).toContain('Interest Profile Description');
+    expect(html).toContain('Raw Score');
+    // Every one of the six areas is described, in the fixed R-I-A-S-E-C order.
+    for (const text of [
+      'People with Realistic interests like work that includes practical, hands-on problems',
+      'People with Investigative interests like work that has to do with ideas and thinking',
+      'People with Artistic interests like work that deals with the artistic side of things',
+      'People with Social interests like working with others to help them learn and grow',
+      'People with Enterprising interests like work that has to do with starting up',
+      'People with Conventional interests like work that follows set procedures and routines',
+    ]) {
+      expect(html).toContain(text);
+    }
+    expect(html.indexOf('Realistic')).toBeLessThan(html.indexOf('Investigative'));
+    expect(html.indexOf('Investigative')).toBeLessThan(html.indexOf('Artistic'));
     expect(html).toContain('0–20 scale');
   });
 
-  it('keeps the ranked strengths on one page instead of splitting the table', () => {
+  it('puts the customer\'s raw score against each area, so the key still reads in black and white', () => {
+    const html = render({ riasec: { R: 3, I: 20, A: 7, S: 5, E: 20, C: 1 } });
+    expect(html).toContain('<td class="score">3</td>');
+    expect(html).toContain('<td class="score">20</td>');
+    expect(html).toContain('<td class="score">7</td>');
+    expect(html).toContain('<td class="score">1</td>');
+  });
+
+  it('keeps the ranked strengths on one page instead of splitting the table, with its how-to-read box', () => {
     const pages = render().split('<section class="page">');
-    const strengthsPage = pages[3];
-    expect(strengthsPage).toContain('Your Ranked Strengths');
-    expect(strengthsPage).not.toContain('Your Career Interests');
+    const strengthsPage = pages[5];
+    expect(strengthsPage).toContain('Your 12 Ranked Strengths');
+    expect(strengthsPage).toContain('How to Read This Chart');
+    expect(strengthsPage).toContain('Signature Strengths');
+    expect(strengthsPage).not.toContain('O*NET® RIASEC Career Interests');
   });
 
   it('describes every strength in the ranked table', () => {

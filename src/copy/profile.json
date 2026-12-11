@@ -3,11 +3,11 @@
   "overviewHeading": "Shaw Strengths Matrix® | Overview",
   "aboutHeading": "About This Report",
   "about": [
-    "This report provides an overview of your SSM® Character Strengths profile and how it may relate to patterns of communication, collaboration, and overall effectiveness at work. It is designed to support self-awareness, reflection, and developmental discussion.",
-    "The SSM® Assessment measures personality — how you tend to behave — rather than abilities or skills (what you are good at) or interests (what you enjoy doing). It is not intended to provide any clinical diagnosis.",
-    "While the Assessment is grounded in established personality and work style research and has passed content and face validity testing, it is currently undergoing further psychometric validation. Results should therefore be interpreted as insightful tendencies rather than predictive measures.",
-    "Your SSM® Character Strengths profile is also conceptually aligned to O*NET Work Styles and Work Activities.",
-    "The O*NET Resource Center is a professional workforce research portal providing data, tools, technical documentation, and support. It is widely recognised as a global standard in workplace metrics."
+    "This report provides an overview of your **SSM® Character Strengths** profile and how it may relate to patterns of **communication, collaboration, and overall effectiveness at work**. It is designed to support **self-awareness, reflection, and developmental discussion**.",
+    "The **SSM® Assessment** measures **personality** — how you tend to behave — rather than **abilities or skills** (what you are good at) or **interests** (what you enjoy doing). It is **not** intended to provide any clinical diagnosis.",
+    "While the Assessment is grounded in established personality and work style research and has passed content and face validity testing, it is currently undergoing further **psychometric validation**. Results should therefore be interpreted as **insightful tendencies** rather than predictive measures.",
+    "Your **SSM® Character Strengths** profile is also conceptually aligned to **O*NET Work Styles** and **Work Activities**.",
+    "The **O*NET Resource Center** is a professional workforce research portal providing data, tools, technical documentation, and support. It is widely recognised as a **global standard in workplace metrics**."
   ],
   "contentsHeading": "Report Contents",
   "contents": [
@@ -15,21 +15,28 @@
     "2) Your Work Archetype",
     "3) Your 12 Ranked Strengths"
   ],
+  "contentsCareer": [
+    "1) Shaw Strengths Matrix®",
+    "2) Your Work Archetype",
+    "3) Your 12 Ranked Strengths",
+    "4) O*NET® RIASEC Career Interests",
+    "5) Career Matches"
+  ],
   "matrixHeading": "Shaw Strengths Matrix®",
   "howToRead": "How to Read This Chart",
   "matrix": [
-    "The Shaw Strengths Matrix® (SSM®) synthesises four interrelated frameworks into one, providing nuanced insights into individual unique preference rankings. It integrates how we:",
-    "* Apply our Cognitive Preferences — Intuition, Thinking, Feeling, and Sensing —\n* Express these across our Temporal Preferences — Past Reflections, Present Awareness, and Future Anticipations, and\n* Combines these two dimensions into cognitive–affective units which, when aggregated across multiple situations, define your ranked suite of Character Strengths.",
-    "Each Strength is therefore a composite of both Cognitive Preference (Intuition, Thinking, Feeling, and Sensing) and Temporal Preference (Past Reflections, Present Awareness, and Future Anticipations).",
-    "Individual survey responses were scored and ranked using a standardised algorithm designed to ensure consistent comparison across all Strengths.",
-    "These rankings reflect patterns described in the CAPS model (Mischel & Shoda), which explains how people tend to think, feel, and behave in consistent ways across different situations. Our higher-ranked Strengths represent tendencies that are more readily accessible to us and therefore guide our responses in real-world situations more often."
+    "The **Shaw Strengths Matrix® (SSM®)** synthesises four interrelated frameworks into one, providing nuanced insights into individual unique preference rankings. It integrates how we:",
+    "* Apply our **Cognitive Preferences** — Intuition, Thinking, Feeling, and Sensing —\n* Express these across our **Temporal Preferences** — Past Reflections, Present Awareness, and Future Anticipations, and\n* Combines these two dimensions into **cognitive–affective units** which, when aggregated across multiple situations, define your ranked suite of Character Strengths.",
+    "Each Strength is therefore a **composite** of both **Cognitive Preference** (Intuition, Thinking, Feeling, and Sensing) and **Temporal Preference** (Past Reflections, Present Awareness, and Future Anticipations).",
+    "Individual survey responses were **scored and ranked** using a **standardised algorithm** designed to ensure consistent comparison across all Strengths.",
+    "These rankings reflect patterns described in the **CAPS model** (Mischel & Shoda), which explains how people tend to think, feel, and behave in consistent ways across different situations. Our higher-ranked Strengths represent tendencies that are **more readily accessible** to us and therefore guide our responses in real-world situations more often."
   ],
   "legal": "Shaw Strengths Matrix® is a registered trademark of ShawSight Pty Ltd.<br/>O*NET® is a trademark of the U.S. Department of Labor, Employment and Training Administration.<br/><i>Shaw Strengths Matrix® Framework</i> Copyright 2025 by ShawSight Pty Ltd. All rights reserved.<br/><i>Shaw Strengths Matrix® Assessment</i> Copyright 2025 by ShawSight Pty Ltd. All rights reserved.<br/><i>ShawSight</i> logo is Copyright 2025 by ShawSight Pty Ltd. All rights reserved.<br/>No part of this publication may be reproduced in any form or manner without prior written permission from ShawSight Pty Ltd.<br/>The Shaw Strengths Matrix® is a developmental, strengths-based framework and is not intended for psychological diagnosis, clinical use, or performance benchmarking.",
   "archetypeHeading": "Your Work Archetype",
   "archetypeIntro": "Your highest-ranked strength is {trait}. It shapes how you naturally show up at work:",
   "archetypeIntroTied": "Your highest-ranked strengths are tied: {trait}. They shape how you naturally show up at work:",
   "strengthsHeading": "Your 12 Ranked Strengths",
-  "strengthsNote": "Your strengths are ranked 1 to 12. Ranks 1–3 are your Signature strengths, 4–6 Supporting, 7–9 Stretch and 10–12 Situational.",
+  "howToReadStrengths": "**How to Read This Chart**\n\nThe table ranks the measured presence of the **12 SSM Strengths** in your profile — based on your responses to workplace scenario questions — from **1 (strongest)** to **12 (least expressed)**. Your strengths are grouped into four categories:\n\na) **Signature Strengths (#1-#3)** – core strengths you naturally and consistently use: your go-to abilities that define how you operate in flow and at your best.\nb) **Supporting Strengths (#4-#6)** – readily accessible strengths that reinforce your core abilities: dependable when needed, but not primary.\nc) **Stretch Strengths (#7-#9)** – strengths you can deploy effectively when needed, but which require more focus and effort than the first two categories.\nd) **Situational Strengths (#10-#12)** – lesser-used strengths that emerge mainly in specific situations, and are energy-intensive to sustain over longer periods.",
   "lockedHeading": "Unlock Your Career Matches",
   "lockedIntro": "Your ranked strengths can be matched to hundreds of occupations. Unlock the full Career Matches report to see which careers fit you best.",
   "lockedBullets": [

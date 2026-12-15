@@ -28,6 +28,20 @@ const ranksOf = (order: readonly string[]) => Object.fromEntries(order.map((t, i
 const inRoleOrder = (ranksByPosition: number[]) => Object.fromEntries(TRAITS.map((t, i) => [t, ranksByPosition[i]]));
 
 const ceo = () => targetProfile(occupations.find((o) => o.code === '11-1011.00')!);
+const mgmtAnalysts = () => targetProfile(occupations.find((o) => o.title === 'Management Analysts')!);
+const salesManagers = () => targetProfile(occupations.find((o) => o.code === '11-2022.00')!);
+
+/** UAT 14 Dec 2026, Management Analysts: the client's column order and the two candidates' ranks in it. */
+const MA_ORDER = ['Discernment', 'Objectivity', 'Curiosity', 'Discipline', 'Foresight', 'Initiative', 'Confidence', 'Tenacity', 'Fairness', 'Prudence', 'Practicality', 'Empathy'];
+const maCandidate = (ranks: number[]) => Object.fromEntries(MA_ORDER.map((t, i) => [t, ranks[i]]));
+const MA_FRED = maCandidate([9, 7, 12, 1, 11, 10, 6, 8, 4, 5, 3, 2]);
+const MA_JANE = maCandidate([8, 2, 10, 4, 7, 6, 3, 1, 12, 11, 5, 9]);
+
+/** UAT 14 Dec 2026, Sales Managers (no ties in O*NET): the client's column order and the two candidates' ranks. */
+const SM_ORDER = ['Discipline', 'Tenacity', 'Confidence', 'Initiative', 'Foresight', 'Practicality', 'Fairness', 'Discernment', 'Objectivity', 'Empathy', 'Curiosity', 'Prudence'];
+const smCandidate = (ranks: number[]) => Object.fromEntries(SM_ORDER.map((t, i) => [t, ranks[i]]));
+const SM_FRED = smCandidate([8, 3, 6, 12, 2, 4, 9, 7, 10, 11, 1, 5]);
+const SM_JANE = smCandidate([7, 12, 9, 8, 4, 6, 3, 11, 5, 1, 2, 10]);
 /** The three sample candidates from the client's workbook, ranks given in the sheet's column order for Chief Executives. */
 const SHEET_ORDER = ['Discipline', 'Foresight', 'Confidence', 'Initiative', 'Tenacity', 'Practicality', 'Objectivity', 'Curiosity', 'Fairness', 'Discernment', 'Empathy', 'Prudence'];
 const sheetCandidate = (ranks: number[]) => Object.fromEntries(SHEET_ORDER.map((t, i) => [t, ranks[i]]));
@@ -75,13 +89,17 @@ describe('targetProfile: the role as a ranked list of the 12 strengths', () => {
     expect(ranks).toEqual([1, 2, 3, 4, 5, 6, 8, 8, 8, 10, 11, 12]);
   });
 
-  it('gives tied strengths the AVERAGE of the weights of the positions they share, so a tie never favours one of them', () => {
+  it('gives tied strengths a shared rank but each keeps the weight of its own position (client\'s "Adjusted for ties" row, UAT 14 Dec 2026)', () => {
     const profile = targetProfile(occupation({ [TRAITS[0]]: 90, [TRAITS[1]]: 80, [TRAITS[2]]: 80, [TRAITS[3]]: 70 }));
-    const shared = (POSITION_WEIGHTS[1] + POSITION_WEIGHTS[2]) / 2;
-    expect(profile[1].weight).toBeCloseTo(shared, 10);
-    expect(profile[2].weight).toBeCloseTo(shared, 10);
-    expect(profile[0].weight).toBe(POSITION_WEIGHTS[0]);
-    expect(profile[3].weight).toBe(POSITION_WEIGHTS[3]);
+    expect(profile.map((r) => r.weight)).toEqual([...POSITION_WEIGHTS]);
+    expect(profile[1].rank).toBe(profile[2].rank);
+  });
+
+  it('reads Management Analysts as the client does: pairs tied at 3.5 and 7.5, weights 14.683%/11.012% and 4.646%/3.484%', () => {
+    const profile = mgmtAnalysts();
+    expect(profile.map((r) => r.trait)).toEqual(MA_ORDER);
+    expect(profile.map((r) => r.rank)).toEqual([1, 2, 3.5, 3.5, 5, 6, 7.5, 7.5, 9, 10, 11, 12]);
+    expect(profile.map((r) => +(r.weight * 100).toFixed(3))).toEqual([26.102, 19.577, 14.683, 11.012, 8.259, 6.194, 4.646, 3.484, 2.613, 1.96, 1.47, 0]);
   });
 
   it('keeps tied strengths in the fixed SSM order, so the profile never changes between runs', () => {
@@ -109,11 +127,37 @@ describe('targetProfile: the role as a ranked list of the 12 strengths', () => {
 });
 
 describe('fitScore: the client\'s workbook formula', () => {
-  it('reproduces the three sample candidates in the client\'s workbook for Chief Executives: 72.1%, 56.0% and 53.8%', () => {
+  it('reproduces the client\'s manual calculation for Management Analysts (ties at 3.5 and 7.5): Fred 21.9%, Jane 52.3%', () => {
+    const profile = mgmtAnalysts();
+    expect(fitScore(MA_FRED, profile) * 100).toBeCloseTo(21.9, 1);
+    expect(fitScore(MA_JANE, profile) * 100).toBeCloseTo(52.3, 1);
+  });
+
+  it('uses the client\'s maximum gaps for tied ranks: worst-case rank minus role rank (11, 9, 6.5, 5.5, 3, 1, then 0)', () => {
+    const profile = mgmtAnalysts();
+    const reversed = Object.fromEntries(profile.map((r) => [r.trait, 13 - r.position]));
+    // A fully reversed candidate falls short by exactly the maximum gap everywhere, so scores exactly 0.
+    expect(fitScore(reversed, profile)).toBeCloseTo(0, 10);
+    // The client's "Wtd shortfall" row sums to 6.50296; Fred's weighted gaps sum to 0.78 of it.
+    const worst = [11, 9, 6.5, 5.5, 3, 1].reduce((sum, gap, p) => sum + POSITION_WEIGHTS[p] * gap, 0);
+    expect(worst).toBeCloseTo(6.50296, 4);
+  });
+
+  it('scores Sales Managers, which has no ties, with the plain formula: Fred 46.6%, Jane 24.1%', () => {
+    // The client\'s sheet showed 47.1% and 23.9%: those figures only come out with the 3.5/7.5 tie adjustment applied,
+    // which Sales Managers does not have in the O*NET data (82.3, 82, 80, 69... all distinct).
+    const profile = salesManagers();
+    expect(profile.map((r) => r.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(fitScore(SM_FRED, profile) * 100).toBeCloseTo(46.6, 1);
+    expect(fitScore(SM_JANE, profile) * 100).toBeCloseTo(24.1, 1);
+  });
+
+  it('scores the three Chief Executives sample candidates under the 14 Dec tie rule: 71.3%, 54.7%, 53.6%', () => {
+    // The earlier workbook averaged the tied weights (72.1%, 56.0%, 53.8%); the client\'s 14 Dec sheet keeps each position's own weight.
     const profile = ceo();
-    expect(fitScore(JOE_17, profile) * 100).toBeCloseTo(72.1, 1);
-    expect(fitScore(JOE_4, profile) * 100).toBeCloseTo(56.0, 1);
-    expect(fitScore(JOE_20, profile) * 100).toBeCloseTo(53.8, 1);
+    expect(fitScore(JOE_17, profile) * 100).toBeCloseTo(71.28, 2);
+    expect(fitScore(JOE_4, profile) * 100).toBeCloseTo(54.66, 2);
+    expect(fitScore(JOE_20, profile) * 100).toBeCloseTo(53.56, 2);
   });
 
   it('is exactly 1 for a candidate whose ranks equal the role\'s, and 0 for the completely reversed candidate of a role with no ties', () => {
@@ -137,11 +181,11 @@ describe('fitScore: the client\'s workbook formula', () => {
     expect(topSwap).toBeLessThan(midSwap);
   });
 
-  it('gives a candidate the same score whichever of two tied role strengths they rank higher, because tied strengths weigh the same', () => {
-    const profile = ceo();
-    const a = { ...JOE_17, Foresight: 2, Confidence: 5 };
-    const b = { ...JOE_17, Foresight: 5, Confidence: 2 };
-    expect(fitScore(a, profile)).toBeCloseTo(fitScore(b, profile), 12);
+  it('costs more to fall short on the first of two tied strengths, which keeps the heavier weight', () => {
+    const profile = ceo(); // Confidence (position 2) and Foresight (position 3) tied at 2.5
+    const shortOnConfidence = { ...JOE_17, Foresight: 2, Confidence: 5 };
+    const shortOnForesight = { ...JOE_17, Foresight: 5, Confidence: 2 };
+    expect(fitScore(shortOnConfidence, profile)).toBeLessThan(fitScore(shortOnForesight, profile));
   });
 
   it('accepts tied (fractional) candidate ranks and stays finite', () => {
@@ -183,70 +227,48 @@ describe('quintileOf and the fit labels', () => {
   });
 });
 
-describe('alignment: top-3 aligned and misaligned strengths from the candidate\'s top 6', () => {
-  it('lists up to three aligned strengths (no shortfall), most important to the role first, for a candidate who matches the role', () => {
-    const { aligned, misaligned } = alignment(ranksOf(TRAITS), ladderRole());
-    expect(aligned).toEqual([TRAITS[0], TRAITS[1], TRAITS[2]]); // six qualify, three shown
-    expect(misaligned).toEqual([]);
+describe('alignment: Most Aligned and Least Aligned Strength (UAT 14 Dec 2026)', () => {
+  it('matches the client for Management Analysts: Fred most Discipline, least Discernment; Jane most Objectivity, least Discernment', () => {
+    const profile = mgmtAnalysts();
+    expect(alignment(MA_FRED, profile)).toEqual({ mostAligned: 'Discipline', leastAligned: 'Discernment' });
+    expect(alignment(MA_JANE, profile)).toEqual({ mostAligned: 'Objectivity', leastAligned: 'Discernment' });
   });
 
-  it('lists aligned strengths in the role\'s order, not in the candidate\'s own order', () => {
+  it('matches the client for Sales Managers: least aligned is the MAX weighted gap over all 12 (Fred Discipline 0.28, Jane Tenacity 0.30)', () => {
+    const profile = salesManagers();
+    expect(alignment(SM_FRED, profile)).toEqual({ mostAligned: 'Foresight', leastAligned: 'Discipline' });
+    // Jane ranks Tenacity 12th: outside her top six, yet it is her largest gap, so it must still be shown.
+    expect(alignment(SM_JANE, profile)).toEqual({ mostAligned: 'Foresight', leastAligned: 'Tenacity' });
+  });
+
+  it('gives no least aligned strength to a candidate who ranks every strength at or above the role', () => {
+    expect(alignment(ranksOf(TRAITS), ladderRole())).toEqual({ mostAligned: TRAITS[0], leastAligned: null });
+  });
+
+  it('picks the most aligned strength from the candidate\'s top six, most important to the role first, not in the candidate\'s own order', () => {
     const candidate = ranksOf([TRAITS[2], TRAITS[1], TRAITS[0], ...TRAITS.slice(3)]);
-    // The candidate ranks TRAITS[2] first (better than the role's 3: free), TRAITS[0] third (worse than the role's 1: a shortfall).
-    expect(alignment(candidate, ladderRole()).aligned).toEqual([TRAITS[1], TRAITS[2], TRAITS[3]]);
+    // TRAITS[0] is ranked 3rd against the role's 1st (short), so the most important aligned strength is TRAITS[1].
+    expect(alignment(candidate, ladderRole()).mostAligned).toBe(TRAITS[1]);
   });
 
-  it('counts a strength the candidate ranks better than the role as aligned, and one ranked worse as misaligned, largest weighted shortfall first', () => {
-    // The role\'s least important strength is ranked first; everyone else slides down one place.
-    const candidate = ranksOf([TRAITS[11], ...TRAITS.slice(0, 11)]);
-    const { aligned, misaligned } = alignment(candidate, ladderRole());
-    expect(aligned).toEqual([TRAITS[11]]);
-    expect(misaligned).toEqual([TRAITS[0], TRAITS[1], TRAITS[2]]); // each one place short; role position 1 weighs most
+  it('never takes the most aligned strength from outside the candidate\'s top six', () => {
+    // The candidate ranks the role's top six strengths 7th-12th: all short. The role's 7th-12th, ranked 1-6, are aligned.
+    const candidate = inRoleOrder([7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6]);
+    expect(alignment(candidate, ladderRole()).mostAligned).toBe(TRAITS[6]);
   });
 
-  it('only looks at the candidate\'s top 6: a strength outside it is never listed', () => {
-    const { aligned, misaligned } = alignment(ranksOf(TRAITS), ladderRole());
-    for (const t of TRAITS.slice(6)) expect([...aligned, ...misaligned]).not.toContain(t);
+  it('when all six of the candidate\'s top strengths fall short, names the one with the smallest weighted shortfall', () => {
+    const tied = Object.fromEntries(TRAITS.map((t) => [t, 6.5]));
+    // Top six in role order are positions 1-6, each ranked 6.5: Practicality (position 6, 0.5 short at 6.194%) is the smallest.
+    expect(alignment(tied, ceo())).toEqual({ mostAligned: 'Practicality', leastAligned: 'Discipline' });
   });
 
-  it('breaks a tie in shortfall by the role order (left-most wins), as the template specifies', () => {
-    const profile = targetProfile(occupation({ [TRAITS[0]]: 90, [TRAITS[1]]: 90, ...Object.fromEntries(TRAITS.slice(2).map((t, i) => [t, 80 - i * 5])) }));
-    // The two tied top strengths (shared weight and rank 1.5) are both ranked 4 by the candidate: equal shortfall.
-    const candidate = { ...Object.fromEntries(TRAITS.map((t, i) => [t, i + 5])), [TRAITS[0]]: 4, [TRAITS[1]]: 4 };
-    const { misaligned } = alignment({ ...candidate, [TRAITS[2]]: 1, [TRAITS[3]]: 2, [TRAITS[4]]: 3, [TRAITS[5]]: 5 }, profile);
-    expect(misaligned.slice(0, 2)).toEqual([TRAITS[0], TRAITS[1]]);
-  });
-
-  it('lists misaligned strengths largest weighted shortfall first, even when the candidate ranks a smaller shortfall higher', () => {
-    // Role order = TRAITS. The candidate's top six by rank is: TRAITS[1], TRAITS[3], TRAITS[4], TRAITS[2] (one place short),
-    // TRAITS[5], TRAITS[0] (five places short, the role's most important strength). Candidate order differs from gap order.
-    const candidate = inRoleOrder([6, 1, 4, 2, 3, 5, 7, 8, 9, 10, 11, 12]);
-    const { aligned, misaligned } = alignment(candidate, ladderRole());
-    expect(misaligned).toEqual([TRAITS[0], TRAITS[2]]);
-    expect(aligned).toEqual([TRAITS[1], TRAITS[3], TRAITS[4]]);
-  });
-
-  it('breaks an exact tie in weighted shortfall by the role\'s order, whatever order the candidate ranks them in', () => {
+  it('breaks an exact tie in weighted shortfall by the role\'s order (left-most wins), whatever order the candidate ranks them in', () => {
     const profile = ladderRole().map((row) => ({ ...row }));
     profile[0].weight = 0.25; // role position 1: shortfall 3 -> 0.75
     profile[1].weight = 0.75; // role position 2: shortfall 1 -> 0.75
-    const candidate = inRoleOrder([4, 3, 1, 2, 5, 6, 7, 8, 9, 10, 11, 12]); // position 2's strength is ranked higher by the candidate
-    expect(alignment(candidate, profile).misaligned).toEqual([TRAITS[0], TRAITS[1]]);
-  });
-
-  it('when a candidate ties all strengths, picks the top six in the role\'s order even where that differs from the SSM order (real Chief Executives data)', () => {
-    const tied = Object.fromEntries(TRAITS.map((t) => [t, 6.5]));
-    const { aligned, misaligned } = alignment(tied, ceo());
-    expect(aligned).toEqual([]);
-    // Discipline (5.5 places short at the heaviest weight), then the tied Confidence and Foresight with equal shortfall in role order.
-    expect(misaligned).toEqual(['Discipline', 'Confidence', 'Foresight']);
-  });
-
-  it('never lists more than 3 in either list, and a candidate with every strength tied is judged from the role\'s most important six', () => {
-    const tied = Object.fromEntries(TRAITS.map((t) => [t, 6.5]));
-    const { aligned, misaligned } = alignment(tied, ladderRole());
-    expect(aligned).toEqual([]);
-    expect(misaligned).toEqual([TRAITS[0], TRAITS[1], TRAITS[2]]);
+    const candidate = inRoleOrder([4, 3, 1, 2, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(alignment(candidate, profile).leastAligned).toBe(TRAITS[0]);
   });
 });
 
@@ -262,7 +284,7 @@ describe('rankCandidates: the Role-Fit Analysis table', () => {
     );
     expect(rated.map((r) => r.name)).toEqual(['Joe 17', 'Joe 4', 'Joe 20']);
     expect(rated.map((r) => r.rank)).toEqual([1, 2, 3]);
-    expect(rated.map((r) => r.score.toFixed(1))).toEqual(['72.1', '56.0', '53.8']);
+    expect(rated.map((r) => r.score.toFixed(1))).toEqual(['71.3', '54.7', '53.6']);
     expect(rated.map((r) => r.stars)).toEqual([5, 4, 4]);
     expect(rated.map((r) => r.fitLabel)).toEqual(['Very Strong Fit', 'Strong Fit', 'Strong Fit']);
   });
@@ -306,12 +328,18 @@ describe('rankCandidates: the Role-Fit Analysis table', () => {
     expect(rated[0].stars).toBe(rated[1].stars);
   });
 
-  it('attaches each candidate\'s aligned and misaligned strengths', () => {
-    const [joe] = rankCandidates([{ id: 'a', name: 'Joe 17', ranks: JOE_17 }], ceo());
-    // Joe 17's top six is Discipline, Foresight, Curiosity, Discernment, Confidence, Fairness. Only Confidence (ranked 5th,
-    // the role asks for 2.5) falls short; the other five are ranked at or better than the role asks, three shown in role order.
-    expect(joe.aligned).toEqual(['Discipline', 'Foresight', 'Curiosity']);
-    expect(joe.misaligned).toEqual(['Confidence']);
+  it('attaches each candidate\'s most and least aligned strength', () => {
+    const rated = rankCandidates(
+      [
+        { id: 'f', name: 'Fred Citizen', ranks: SM_FRED },
+        { id: 'j', name: 'Jane Citizen', ranks: SM_JANE },
+      ],
+      salesManagers(),
+    );
+    expect(rated.map((r) => [r.name, r.mostAligned, r.leastAligned])).toEqual([
+      ['Fred Citizen', 'Foresight', 'Discipline'],
+      ['Jane Citizen', 'Foresight', 'Tenacity'],
+    ]);
   });
 
   it('handles a single candidate and an empty list', () => {

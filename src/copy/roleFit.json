@@ -43,7 +43,7 @@
   "fit": [
     "This chart ranks candidates according to their SSM® Role Fit against the selected occupation’s target SSM profile.",
     "These scores reflect Strength alignment only. They do not measure other factors that may be required to perform the occupation effectively, such as cognitive ability, skills, knowledge, experience, or qualifications.",
-    "The Fit Score is the percentage match between the candidate's ranking of the 12 strengths and the target role profile. The Job-Fit Category names the star level, from Very Strong Fit (5 stars) to Very Weak Fit (1 star)."
+    "The Fit Score is the percentage match between the candidate's ranking of the 12 strengths and the target role profile."
   ],
   "starLegend": [
     "5 stars — The candidate's Strength fit is in the top 20% of all people.",
@@ -57,13 +57,12 @@
     "rank": "Rank",
     "candidate": "Internal Candidates",
     "rating": "Fit Rating",
-    "aligned": "Top 3 Aligned Strengths",
-    "misaligned": "Top 3 Misaligned Strengths",
+    "aligned": "Most Aligned Strength",
+    "misaligned": "Least Aligned Strength",
     "category": "Category",
     "strength": "SSM® Strengths",
     "definition": "Definition",
-    "score": "Fit Score",
-    "fitCategory": "Job-Fit Category"
+    "score": "Fit Score"
   },
   "email": {
     "subject": "Your SSM® Role Fit report",
@@ -72,7 +71,7 @@
     "bullets": [
       "The target role profile for the occupation you chose",
       "Candidates ranked by how well their strengths fit the role",
-      "Each candidate's aligned and misaligned strengths"
+      "Each candidate's most and least aligned strength"
     ]
   },
   "noConsentEmail": {

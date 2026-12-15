@@ -101,31 +101,25 @@ describe('Role Fit report: candidate analysis', () => {
     expect([...html.matchAll(/data-stars="(\d)"/g)].map((m) => Number(m[1]))).toEqual([5, 4, 3, 2, 1]);
   });
 
-  it('shows each candidate\'s aligned and misaligned strengths, comma separated', () => {
-    const html = render();
-    const alice = candidates[0];
-    expect(visible(html)).toContain(alice.aligned.join(', '));
-    const bob = candidates[1];
-    expect(visible(html)).toContain(bob.misaligned.join(', '));
-  });
-
-  it('shows each candidate\'s fit score and job-fit category beside the stars, as the client\'s workbook does', () => {
+  it('shows the client\'s columns: Fit Rating, Fit Score, Most Aligned Strength, Least Aligned Strength, and no Job-Fit Category (UAT 14 Dec 2026)', () => {
+    const heads = [...render().matchAll(/<table class="fit">[\s\S]*?<thead>([\s\S]*?)<\/thead>/g)].map((m) => visible(m[1]).trim());
+    expect(heads).toEqual(['Rank Internal Candidates Fit Rating Fit Score Most Aligned Strength Least Aligned Strength']);
     const text = visible(render());
-    expect(text).toContain('Fit Score');
-    expect(text).toContain('Job-Fit Category');
-    for (const c of candidates) expect(text).toContain(`${c.score.toFixed(1)}%`);
-    expect(text).toContain('Very Strong Fit'); // Alice Fit matches the role
-    expect(text).toContain('Very Weak Fit'); // Bob Far is its exact opposite
+    expect(text).not.toContain('Job-Fit Category');
+    expect(text).not.toContain('Top 3');
+    expect(text).not.toContain('Very Strong Fit');
   });
 
-  it('prints the score and category on the same row as the candidate they belong to', () => {
+  it('prints each candidate\'s score, most and least aligned strength on that candidate\'s own row', () => {
     const rows = [...render().matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => visible(m[1]));
     const alice = rows.find((r) => r.includes('Alice Fit'))!;
     const bob = rows.find((r) => r.includes('Bob Far'))!;
     expect(alice).toContain('100.0%');
-    expect(alice).toContain('Very Strong Fit');
+    expect(alice).toContain(candidates[0].mostAligned!);
+    expect(candidates[0].leastAligned).toBeNull(); // a perfect match falls short nowhere: the cell is left empty
     expect(bob).toContain('0.0%');
-    expect(bob).toContain('Very Weak Fit');
+    expect(bob).toContain(candidates[1].leastAligned!);
+    expect(candidates[1].leastAligned).toBe(TRAITS[0]); // the exact opposite falls furthest short on the role's top strength
   });
 
   it('explains stars as the client\'s template does: the top 20% of all people for 5 stars, the bottom 20% for 1', () => {

@@ -15,6 +15,7 @@ workers backed by **Redis**.
 | POST | `/process-assessment` | Alias of `/jobs/individual` (SvelteKit compat) |
 | POST | `/process-team-report` | Alias of `/jobs/team` (SvelteKit compat) |
 | POST | `/jobs/career-match` | Enqueue the paid Career Match report `{ "purchase_id": "..." }` → 202 |
+| POST | `/jobs/role-fit` | Enqueue the Role-Fit report `{ "company_id": "..." }` → 202. Re-queuing replaces the earlier report |
 
 ## Env
 
@@ -29,6 +30,7 @@ RUN_WORKER=1
 APP_URL=https://your-site   # used for the 'Unlock Career Matches' link in the free report email
 BULL_BOARD_USER=admin       # optional; with PASSWORD, protects /admin/queues
 BULL_BOARD_PASSWORD=...
+ROLE_FIT_SHOW_FIT_SCORE=false  # true brings back the Fit Score column in the Role-Fit report (hidden since UAT 16 Dec 2026)
 ```
 
 ## Local
@@ -84,3 +86,27 @@ npx tsx scripts/import-onet.ts <dir-with-csvs> 31.0
 ```
 
 O*NET attribution (CC BY 4.0) is printed in the Career Match report; keep it.
+
+## Role-Fit (team purchase against one O*NET occupation)
+
+- **Trigger**: automatically when every invited candidate has finished, or by hand from the website's HR portal
+  (`/hr/performance-ratings`, "Generate Role-Fit Report") at any time. Either way the report covers only candidates who
+  **completed and agreed to share**; the email says "N of M invited candidates have completed" when not everyone has.
+  If everyone finished but nobody agreed, the buyer gets a notice instead of a report.
+- **Scoring** (`src/rolefit/engine.ts`, the client's workbook as corrected in UAT 14 Dec 2026):
+  - the role's 12 strengths are ranked by O*NET demand; equal demand shares the average rank (3rd and 4th tied → 3.5),
+    but **each keeps the weight of its own position** (14.683% and 11.012%, not the average);
+  - shortfall = max(0, candidate rank − role rank) × weight; the maximum gap per row is (13 − position) − role rank;
+  - Fit Score = 1 − shortfall ÷ maximum; stars come from fixed cut-offs (`QUINTILE_CUTOFFS`), not from the other candidates.
+- **Columns** (UAT 16 Dec 2026): Rank, Internal Candidates, Fit Rating (stars), Most Aligned Strength, Least Aligned Strength.
+  Most Aligned = of the candidate's top six, the strength the role needs most with no shortfall (smallest shortfall if all six
+  fall short). Least Aligned = the largest weighted shortfall across all 12 (blank if none). The Fit Score is still computed and
+  still orders the candidates, but its column is off unless `ROLE_FIT_SHOW_FIT_SCORE=true`.
+- **Career Match** scores every occupation with this same engine, so every Role-Fit scoring change applies to it too
+  (`src/careers/matching.test.ts` checks the tie rule on Management Analysts).
+- Plain-English write-up for the owner: `docs/HOW-CAREER-MATCH-AND-ROLE-FIT-WORK.md`.
+
+## PROD v TEST parity of the SSM profile
+
+`scripts/parity/` runs the Python service's ranking code from `main` (PROD) and this service's (TEST) on every completed
+assessment in the database and compares all 12 ranks. Latest result and how to re-run: `docs/PARITY-PROD-V-TEST.md`.

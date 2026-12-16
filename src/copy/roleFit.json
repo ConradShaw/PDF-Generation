@@ -42,9 +42,9 @@
   "fitHeading": "Role-Fit Analysis",
   "fit": [
     "This chart ranks candidates according to their SSM® Role Fit against the selected occupation’s target SSM profile.",
-    "These scores reflect Strength alignment only. They do not measure other factors that may be required to perform the occupation effectively, such as cognitive ability, skills, knowledge, experience, or qualifications.",
-    "The Fit Score is the percentage match between the candidate's ranking of the 12 strengths and the target role profile."
+    "These scores reflect Strength alignment only. They do not measure other factors that may be required to perform the occupation effectively, such as cognitive ability, skills, knowledge, experience, or qualifications."
   ],
+  "fitScoreNote": "The Fit Score is the percentage match between the candidate's ranking of the 12 strengths and the target role profile.",
   "starLegend": [
     "5 stars — The candidate's Strength fit is in the top 20% of all people.",
     "4 stars — The candidate's Strength fit is in the 21st–40th percentile",
@@ -68,6 +68,7 @@
     "subject": "Your SSM® Role Fit report",
     "heading": "Your SSM® Role Fit report is ready",
     "intro": "All invited candidates have completed their assessments. Your Role Fit report is attached to this email.",
+    "partialIntro": "{completed} of {invited} invited candidates have completed their assessments. Your Role Fit report, based on the candidates who completed and agreed to share their results, is attached to this email.",
     "bullets": [
       "The target role profile for the occupation you chose",
       "Candidates ranked by how well their strengths fit the role",

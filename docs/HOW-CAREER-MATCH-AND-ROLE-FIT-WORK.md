@@ -30,7 +30,7 @@ An organisation ranks candidates against a target role.
 3. Each candidate takes the assessment free with the coupon, then chooses whether to share their results.
 4. When everyone has finished, the buyer is emailed one ranked report. **Only candidates who said Yes appear.**
 
-**If a candidate cannot finish:** the buyer emails support@shawsight.com and we send the report with those who have.
+**If a candidate cannot finish:** ShawSight opens the HR portal, loads the company code and clicks **Generate Role-Fit Report**. The report is sent with everyone who has completed and said Yes, and the email says how many of the invited candidates finished. It can be generated again later to include late finishers.
 **If nobody agrees to share:** the buyer is emailed to say so, with no report.
 
 **Stars** come from fixed cut-offs, so they never depend on who else was assessed:
@@ -70,7 +70,7 @@ Career Match uses the same scoring and star cut-offs as Role Fit. Interests only
 | 1. Rank the role | Put the role's 12 strengths in order, 1 = needed most. Strengths needed equally share the average rank (3rd and 4th tied: both 3.5). |
 | 2. Shortfall | Candidate's rank minus the role's rank for each strength, or 0 if lower. Ranking a strength higher than the role needs costs nothing. |
 | 3. Weight | The strengths the role needs most count most. Tied strengths each keep the weight of their own place in the list (3rd 14.683%, 4th 11.012%). |
-| 4. Fit Score | 1 - (total weighted shortfall ÷ the worst possible total). 100% is a perfect match. |
+| 4. Fit Score | 1 - (total weighted shortfall ÷ the worst possible total). 100% is a perfect match. It orders the candidates and sets the stars; since 16 Dec 2026 it is not printed in the report (it can be switched back on). |
 | 5. Stars | Read from the cut-off table in section 2. |
 | 6. Most Aligned Strength | Of the candidate's six strongest, the one the role needs most with no shortfall (if all six fall short, the smallest shortfall). |
 | 7. Least Aligned Strength | The strength with the largest weighted shortfall of all 12. Blank if nothing falls short. |

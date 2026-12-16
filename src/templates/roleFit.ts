@@ -38,6 +38,11 @@ export function renderRoleFitHtml(opts: {
   occupation: { title: string; profileDate?: string };
   profile: RoleProfileRow[];
   candidates: RatedCandidate[];
+  /**
+   * The Fit Score column and its explanation. Off by default since UAT 16 Dec 2026: the client keeps the score
+   * logic (it still orders the candidates and sets the stars) but may switch the column back on later.
+   */
+  showFitScore?: boolean;
 }): string {
   const c = roleFitCopy;
   const logo = logoDataUri();
@@ -64,7 +69,7 @@ export function renderRoleFitHtml(opts: {
         <td class="center">${cand.rank}</td>
         <td>${escapeHtml(cand.name)}</td>
         <td class="center">${starsHtml(cand.stars)}</td>
-        <td class="center">${formatPercent(cand.score)}</td>
+        ${opts.showFitScore ? `<td class="center">${formatPercent(cand.score)}</td>` : ''}
         <td class="center">${cand.mostAligned ?? ''}</td>
         <td class="center">${cand.leastAligned ?? ''}</td></tr>`,
     )
@@ -120,10 +125,10 @@ export function renderRoleFitHtml(opts: {
   <section class="page">
     ${header(5, c.fitHeading)}
     <table class="fit">
-      <thead><tr><th>${heads.rank}</th><th>${heads.candidate}</th><th>${heads.rating}</th><th>${heads.score}</th><th>${heads.aligned}</th><th>${heads.misaligned}</th></tr></thead>
+      <thead><tr><th>${heads.rank}</th><th>${heads.candidate}</th><th>${heads.rating}</th>${opts.showFitScore ? `<th>${heads.score}</th>` : ''}<th>${heads.aligned}</th><th>${heads.misaligned}</th></tr></thead>
       <tbody>${candidateRows}</tbody>
     </table>
-    <div class="info"><p><b>${c.howToRead}</b></p>${paragraphs(c.fit)}<div class="legend">${paragraphs(c.starLegend)}</div>${paragraphs([c.weightingNote])}</div>
+    <div class="info"><p><b>${c.howToRead}</b></p>${paragraphs(opts.showFitScore ? [...c.fit, c.fitScoreNote] : c.fit)}<div class="legend">${paragraphs(c.starLegend)}</div>${paragraphs([c.weightingNote])}</div>
   </section>
 </body></html>`;
 }

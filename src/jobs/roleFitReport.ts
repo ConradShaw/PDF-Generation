@@ -24,7 +24,8 @@ function displayName(assessment: Record<string, unknown>, demographics: Record<s
 }
 
 /**
- * Role Fit report for a company whose members have all finished. Only candidates who completed the
+ * Role Fit report for a company: automatically once every member has finished, or by hand from the HR portal
+ * with whoever has finished so far (UAT 16 Dec 2026). Only candidates who completed the
  * assessment AND consented to sharing are included; anyone else is left out, not shown as a blank row.
  * If everyone finished but nobody consented, the buyer gets a notice email instead and no report is made.
  * Any failure throws so BullMQ retries (an email failure included).
@@ -39,7 +40,8 @@ export async function processRoleFitReport(companyId: string): Promise<{ pdfPath
   const candidates: Candidate[] = [];
   let skippedIncomplete = 0;
   let skippedNoConsent = 0;
-  for (const assessmentId of await fetchMemberAssessmentIds(companyId)) {
+  const memberIds = await fetchMemberAssessmentIds(companyId);
+  for (const assessmentId of memberIds) {
     const data = await fetchAssessmentData(assessmentId);
     if (data.assessment.status !== 'completed') {
       skippedIncomplete++;
@@ -74,6 +76,7 @@ export async function processRoleFitReport(companyId: string): Promise<{ pdfPath
     occupation: { title: occupation.title, profileDate: occupation.profileDate },
     profile,
     candidates: rankCandidates(candidates, profile),
+    showFitScore: env.roleFitShowFitScore,
   });
   const pdfBytes = await htmlToPdf(html);
   const filename = roleFitFilename(organisation, new Date().toISOString().slice(0, 10));
@@ -81,7 +84,12 @@ export async function processRoleFitReport(companyId: string): Promise<{ pdfPath
   await uploadPdfToStorage(env.reportsBucket, storagePath, pdfBytes);
 
   if (company.contact_email && !env.disableReportEmails) {
-    await sendRoleFitReportEmail(company.contact_email, organisation, pdfBytes, filename);
+    // Invited = places bought (or members linked, if more). Completed = finished assessments, shared or not.
+    const invited = Math.max(company.team_size ?? 0, memberIds.length);
+    await sendRoleFitReportEmail(company.contact_email, organisation, pdfBytes, filename, {
+      completed: memberIds.length - skippedIncomplete,
+      invited,
+    });
   } else {
     console.log(`[role-fit] ${companyId}: email skipped`);
   }

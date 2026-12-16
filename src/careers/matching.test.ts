@@ -147,3 +147,42 @@ describe('matchCareers', () => {
     expect(first).not.toHaveProperty('score');
   });
 });
+
+describe('Career Match uses the Role Fit tie rule (UAT 14 and 16 Dec 2026)', () => {
+  it('stars Management Analysts (tied at 3.5 and 7.5) with the adjusted tie weights, not the old averaged ones', async () => {
+    const { occupations } = await import('./data.js');
+    const { fitScore, quintileOf, targetProfile, POSITION_WEIGHTS } = await import('../rolefit/engine.js');
+    const ma = occupations.find((o) => o.title === 'Management Analysts')!;
+    const profile = targetProfile(ma);
+    expect(profile.map((r) => r.rank)).toEqual([1, 2, 3.5, 3.5, 5, 6, 7.5, 7.5, 9, 10, 11, 12]);
+
+    // The rule before 14 Dec: tied strengths shared the average weight, and the maximum gap ignored the shared rank.
+    const oldScore = (ranks: Record<string, number>) => {
+      const w = profile.map((r) => average(profile.filter((x) => x.rank === r.rank).map((x) => POSITION_WEIGHTS[x.position - 1])));
+      const worst = profile.reduce((s, r, i) => s + w[i] * Math.max(0, 13 - 2 * r.position), 0);
+      return 1 - profile.reduce((s, r, i) => s + w[i] * Math.max(0, ranks[r.trait] - r.rank), 0) / worst;
+    };
+
+    // Find a candidate whose Career Match listing differs between the two rules (deterministic shuffle).
+    let seed = 7;
+    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    let ranks: Record<string, number> | null = null;
+    for (let tries = 0; tries < 5000 && !ranks; tries++) {
+      const order = [...TRAITS].sort(() => rand() - 0.5);
+      const r = Object.fromEntries(order.map((t, i) => [t, i + 1]));
+      const [n, o] = [quintileOf(fitScore(r, profile)), quintileOf(oldScore(r))];
+      // Only a difference that changes what Career Match shows (4 or 5 stars) counts.
+      if (n !== o && Math.max(n, o) >= 4) ranks = r;
+    }
+    expect(ranks).not.toBeNull();
+
+    const sameInterest = { R: 3, I: 3, A: 3, S: 3, E: 3, C: 3 };
+    const newStars = quintileOf(fitScore(ranks!, profile));
+    const listed = matchCareers(ranks!, sameInterest, [ma]);
+    // Career Match lists 4-5 stars only; either way it must agree with the new rule, not the old one.
+    expect(listed.length ? listed[0].stars : 'not listed').toEqual(newStars >= 4 ? newStars : 'not listed');
+    expect(quintileOf(oldScore(ranks!))).not.toBe(newStars);
+  });
+});
+
+const average = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;

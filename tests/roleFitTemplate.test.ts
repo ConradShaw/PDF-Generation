@@ -101,23 +101,31 @@ describe('Role Fit report: candidate analysis', () => {
     expect([...html.matchAll(/data-stars="(\d)"/g)].map((m) => Number(m[1]))).toEqual([5, 4, 3, 2, 1]);
   });
 
-  it('shows the client\'s columns: Fit Rating, Fit Score, Most Aligned Strength, Least Aligned Strength, and no Job-Fit Category (UAT 14 Dec 2026)', () => {
+  it('shows the client\'s final columns: Rank, Candidates, Fit Rating, Most and Least Aligned Strength; no Fit Score or Job-Fit Category (UAT 16 Dec 2026)', () => {
     const heads = [...render().matchAll(/<table class="fit">[\s\S]*?<thead>([\s\S]*?)<\/thead>/g)].map((m) => visible(m[1]).trim());
-    expect(heads).toEqual(['Rank Internal Candidates Fit Rating Fit Score Most Aligned Strength Least Aligned Strength']);
+    expect(heads).toEqual(['Rank Internal Candidates Fit Rating Most Aligned Strength Least Aligned Strength']);
     const text = visible(render());
+    expect(text).not.toContain('Fit Score');
+    expect(text).not.toContain('100.0%');
     expect(text).not.toContain('Job-Fit Category');
     expect(text).not.toContain('Top 3');
-    expect(text).not.toContain('Very Strong Fit');
   });
 
-  it('prints each candidate\'s score, most and least aligned strength on that candidate\'s own row', () => {
+  it('keeps the Fit Score dormant: switched on, the column and its explanation come back', () => {
+    const html = render({ showFitScore: true });
+    const heads = [...html.matchAll(/<table class="fit">[\s\S]*?<thead>([\s\S]*?)<\/thead>/g)].map((m) => visible(m[1]).trim());
+    expect(heads).toEqual(['Rank Internal Candidates Fit Rating Fit Score Most Aligned Strength Least Aligned Strength']);
+    expect(visible(html)).toContain('The Fit Score is the percentage match');
+    const rows = [...html.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => visible(m[1]));
+    expect(rows.find((r) => r.includes('Alice Fit'))).toContain('100.0%');
+  });
+
+  it('prints each candidate\'s most and least aligned strength on that candidate\'s own row', () => {
     const rows = [...render().matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => visible(m[1]));
     const alice = rows.find((r) => r.includes('Alice Fit'))!;
     const bob = rows.find((r) => r.includes('Bob Far'))!;
-    expect(alice).toContain('100.0%');
     expect(alice).toContain(candidates[0].mostAligned!);
     expect(candidates[0].leastAligned).toBeNull(); // a perfect match falls short nowhere: the cell is left empty
-    expect(bob).toContain('0.0%');
     expect(bob).toContain(candidates[1].leastAligned!);
     expect(candidates[1].leastAligned).toBe(TRAITS[0]); // the exact opposite falls furthest short on the role's top strength
   });

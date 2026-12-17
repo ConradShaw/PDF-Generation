@@ -148,18 +148,19 @@ describe('matchCareers', () => {
   });
 });
 
-describe('Career Match uses the Role Fit tie rule (UAT 14 and 16 Dec 2026)', () => {
-  it('stars Management Analysts (tied at 3.5 and 7.5) with the adjusted tie weights, not the old averaged ones', async () => {
+describe('Career Match uses the Role Fit tie rule (UAT 17 Dec 2026)', () => {
+  it('stars Management Analysts (tied at 3.5 and 7.5) with averaged ranks AND averaged weights, not the 14 Dec own-position weights', async () => {
     const { occupations } = await import('./data.js');
     const { fitScore, quintileOf, targetProfile, POSITION_WEIGHTS } = await import('../rolefit/engine.js');
     const ma = occupations.find((o) => o.title === 'Management Analysts')!;
     const profile = targetProfile(ma);
     expect(profile.map((r) => r.rank)).toEqual([1, 2, 3.5, 3.5, 5, 6, 7.5, 7.5, 9, 10, 11, 12]);
+    expect(profile.map((r) => +(r.weight * 100).toFixed(3))).toEqual([26.102, 19.577, 12.848, 12.848, 8.259, 6.194, 4.065, 4.065, 2.613, 1.96, 1.47, 0]);
 
-    // The rule before 14 Dec: tied strengths shared the average weight, and the maximum gap ignored the shared rank.
+    // The 14 Dec rule: tied strengths shared the rank but each kept its own position's weight.
     const oldScore = (ranks: Record<string, number>) => {
-      const w = profile.map((r) => average(profile.filter((x) => x.rank === r.rank).map((x) => POSITION_WEIGHTS[x.position - 1])));
-      const worst = profile.reduce((s, r, i) => s + w[i] * Math.max(0, 13 - 2 * r.position), 0);
+      const w = profile.map((r) => POSITION_WEIGHTS[r.position - 1]);
+      const worst = profile.reduce((s, r, i) => s + w[i] * Math.max(0, 13 - r.position - r.rank), 0);
       return 1 - profile.reduce((s, r, i) => s + w[i] * Math.max(0, ranks[r.trait] - r.rank), 0) / worst;
     };
 

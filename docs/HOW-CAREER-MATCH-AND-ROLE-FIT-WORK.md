@@ -1,6 +1,6 @@
 # How Career Match and Role Fit work
 
-For the ShawSight team. Updated 29 November 2026 (matches staging).
+For the ShawSight team. Updated 17 December 2026 (matches production).
 
 ---
 
@@ -37,13 +37,15 @@ An organisation ranks candidates against a target role.
 
 | Fit Score | Stars |
 |---|---|
-| above 58.5% | 5 |
-| above 48.6% | 4 |
-| above 40.0% | 3 |
-| above 30.4% | 2 |
-| 30.4% or below | 1 |
+| above 58.508% | 5 |
+| above 48.617% to 58.508% | 4 |
+| above 40.002% to 48.617% | 3 |
+| above 30.353% to 40.002% | 2 |
+| 30.353% or below | 1 |
 
-**Check (UAT 14 Dec 2026):** for Management Analysts, which has two pairs of tied strengths, the client's manual calculation and the software both give Fred 21.9% and Jane 52.3%.
+These are the exact 20th, 40th, 60th and 80th percentile Fit Scores over every possible ranking of the 12 strengths. A score exactly on a cut-off takes the lower star rating.
+
+**Check (UAT 17 Dec 2026):** Management Analysts has two pairs of tied strengths (3rd and 4th, 7th and 8th). Each pair shares the average rank (3.5, 7.5) and the average weight (12.848%, 4.065%). With that rule Fred scores 24.1% (1 star) and Jane 53.9% (4 stars), in Role Fit and Career Match alike.
 
 ---
 
@@ -59,7 +61,7 @@ Career Match uses the same scoring and star cut-offs as Role Fit. Interests only
 |---|---|
 | 1. Interests | The 30 answers give six scores: Realistic, Investigative, Artistic, Social, Enterprising, Conventional. |
 | 2. Interest filter | Each O*NET® occupation has its own six scores. Measure how closely the person's pattern follows it (-1 to 1). Remove occupations below 0. Nothing else is removed and no score changes. |
-| 3. Score | Every remaining occupation is scored exactly as in the Role Fit table below: its 12 strengths are ranked, and the person is compared with that ranking. |
+| 3. Score | Every remaining occupation is scored exactly as in the Role Fit table below: its 12 strengths are ranked, tied strengths share the average rank and the average weight, and the person is compared with that ranking. |
 | 4. The list | Every occupation is given 1 to 5 stars. The report shows every occupation with 4 or 5 stars, best first, however many there are. 1 to 3 stars are not shown. |
 | 5. Stars | From the Role Fit cut-off table in section 2: 1 to 5 stars. The same person and occupation always get the same stars. |
 
@@ -69,10 +71,10 @@ Career Match uses the same scoring and star cut-offs as Role Fit. Interests only
 |---|---|
 | 1. Rank the role | Put the role's 12 strengths in order, 1 = needed most. Strengths needed equally share the average rank (3rd and 4th tied: both 3.5). |
 | 2. Shortfall | Candidate's rank minus the role's rank for each strength, or 0 if lower. Ranking a strength higher than the role needs costs nothing. |
-| 3. Weight | The strengths the role needs most count most. Tied strengths each keep the weight of their own place in the list (3rd 14.683%, 4th 11.012%). |
+| 3. Weight | The strengths the role needs most count most. If two or more strengths share the same average rank, their weights are averaged too (3rd 14.683% and 4th 11.012% tied: both 12.848%). |
 | 4. Fit Score | 1 - (total weighted shortfall ÷ the worst possible total). 100% is a perfect match. It orders the candidates and sets the stars; since 16 Dec 2026 it is not printed in the report (it can be switched back on). |
 | 5. Stars | Read from the cut-off table in section 2. |
-| 6. Most Aligned Strength | Of the candidate's six strongest, the one the role needs most with no shortfall (if all six fall short, the smallest shortfall). |
+| 6. Most Aligned Strength | Of the candidate's 12 strengths, the one the role needs most (ranked 1-12 for the role) with no shortfall. Blank if all 12 fall short. |
 | 7. Least Aligned Strength | The strength with the largest weighted shortfall of all 12. Blank if nothing falls short. |
 | 8. Report | Only candidates who said Yes, best score first. |
 

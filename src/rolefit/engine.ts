@@ -8,12 +8,12 @@ import { categoryForRankNumber, TRAITS, type Category, type Trait } from '../sco
  * 24 November 2026 and shown on its Weights, Quintiles and BT Lead tabs:
  *
  *  1. The role's 12 mapped work-style values are ranked 1-12 (1 = highest). Equal values share the average
- *     of the positions they occupy (positions 3 and 4 tied -> both 3.5), but each keeps the weight of its own
- *     position (14.683% and 11.012%, not the 12.848% average): the client's "Adjusted for ties" row, UAT 14 Dec 2026.
+ *     of the positions they occupy (positions 3 and 4 tied -> both 3.5), and share the average of those
+ *     positions' weights too (14.683% and 11.012% -> both 12.848%): UAT 17 Dec 2026.
  *  2. Per strength, the shortfall is how much WORSE the candidate ranks it than the role does:
  *     max(0, candidate rank - role rank). Ranking a strength better than the role asks costs nothing.
  *  3. Each shortfall is multiplied by the weight of the strength's position in the role (26.1% for the most
- *     important, then 0.75x per step, 11 weights summing to 100%).
+ *     important, then 0.75x per step, 11 weights summing to 100%), averaged over tied positions as in step 1.
  *  4. Score = 1 - (the candidate's weighted shortfall / the largest weighted shortfall possible), where the
  *     largest gap for position p is the worst-case rank (13 - p, a fully reversed profile) minus the role's
  *     rank, never below 0: 13 - 2p without ties, 10 - 3.5 = 6.5 for a strength tied at 3.5 in position 3.
@@ -34,13 +34,10 @@ export const QUINTILE_CUTOFFS: readonly number[] = [0.30353, 0.40002, 0.48617, 0
 export const FIT_LABELS = ['Very Weak Fit', 'Weak Fit', 'Satisfactory Fit', 'Strong Fit', 'Very Strong Fit'] as const;
 export type FitLabel = (typeof FIT_LABELS)[number];
 
-/** The most aligned strength is chosen from the candidate's strongest six. */
-const CANDIDATE_FOCUS = 6;
-
 /**
  * One strength in the role, in role order. `rank` is the (possibly shared, fractional) rank, `position` the
  * place in the list 1-12 (ties keep the fixed SSM order), `category` follows the position, and `weight` is the
- * weight of the position itself (tied strengths keep their own positions' weights).
+ * weight of the position, or for tied strengths the average weight of the positions they share.
  */
 export type RoleProfileRow = { rank: number; position: number; trait: Trait; category: Category; weight: number };
 
@@ -65,7 +62,7 @@ const average = (values: number[]) => values.reduce((a, b) => a + b, 0) / values
 
 /**
  * The target role as the 12 strengths ranked by how much the occupation demands them. Equal demand shares the
- * average rank, while each keeps its own position's weight; the display order of tied strengths stays the fixed SSM order (Array.sort
+ * average rank and the average weight of the positions they share; the display order of tied strengths stays the fixed SSM order (Array.sort
  * is stable and TRAITS is already in that order), so the profile is the same on every run.
  */
 export function targetProfile(occupation: Occupation): RoleProfileRow[] {
@@ -79,13 +76,14 @@ export function targetProfile(occupation: Occupation): RoleProfileRow[] {
     while (end + 1 < sorted.length && sorted[end + 1].demand === sorted[start].demand) end++;
     const positions = Array.from({ length: end - start + 1 }, (_, k) => start + k + 1);
     const rank = average(positions);
+    const weight = average(positions.map((p) => POSITION_WEIGHTS[p - 1]));
     for (const position of positions) {
       rows.push({
         rank,
         position,
         trait: sorted[position - 1].trait,
         category: categoryForRankNumber(position),
-        weight: POSITION_WEIGHTS[position - 1],
+        weight,
       });
     }
     start = end + 1;
@@ -115,31 +113,26 @@ export function quintileOf(score: number): number {
 }
 
 /**
- * The two strengths shown per candidate (UAT 14 Dec 2026):
- *  - Least Aligned: the strength with the largest weighted shortfall across all 12 (the MAX of the candidate's
- *    weighted gaps). Null when no strength falls short.
- *  - Most Aligned: from the candidate's strongest six, the strength most important to the role with no
- *    shortfall. If every one of the six falls short, the one with the smallest weighted shortfall.
+ * The two strengths shown per candidate, polar opposites of each other:
+ *  - Least Aligned (UAT 14 Dec 2026): the strength with the largest weighted shortfall across all 12. Null when
+ *    no strength falls short.
+ *  - Most Aligned (UAT 17 Dec 2026): of all 12, the strength the role needs most (lowest role rank) with no
+ *    shortfall. Null when every strength falls short.
  * Equal values go to the strength more important to the role, as the template specifies ("left-most by column order").
  */
 export function alignment(
   ranks: Record<string, number>,
   profile: RoleProfileRow[],
 ): { mostAligned: Trait | null; leastAligned: Trait | null } {
-  const gaps = profile.map((row) => ({ trait: row.trait, position: row.position, gap: weightedShortfall(row, ranks[row.trait]) }));
-  const byTrait = new Map(gaps.map((g) => [g.trait, g]));
+  const gaps = profile.map((row) => ({ row, gap: weightedShortfall(row, ranks[row.trait]) }));
+  const byRoleOrder = (a: { row: RoleProfileRow }, b: { row: RoleProfileRow }) => a.row.rank - b.row.rank || a.row.position - b.row.position;
 
-  const least = [...gaps].sort((a, b) => b.gap - a.gap || a.position - b.position)[0];
-
-  const topSix = [...TRAITS]
-    .sort((a, b) => ranks[a] - ranks[b] || byTrait.get(a)!.position - byTrait.get(b)!.position)
-    .slice(0, CANDIDATE_FOCUS)
-    .map((trait) => byTrait.get(trait)!);
-  const most = topSix.sort((a, b) => a.gap - b.gap || a.position - b.position)[0];
+  const least = [...gaps].sort((a, b) => b.gap - a.gap || byRoleOrder(a, b))[0];
+  const most = gaps.filter(({ row }) => ranks[row.trait] <= row.rank).sort(byRoleOrder)[0];
 
   return {
-    mostAligned: most?.trait ?? null,
-    leastAligned: least && least.gap > 0 ? least.trait : null,
+    mostAligned: most?.row.trait ?? null,
+    leastAligned: least && least.gap > 0 ? least.row.trait : null,
   };
 }
 

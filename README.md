@@ -93,14 +93,14 @@ O*NET attribution (CC BY 4.0) is printed in the Career Match report; keep it.
   (`/hr/performance-ratings`, "Generate Role-Fit Report") at any time. Either way the report covers only candidates who
   **completed and agreed to share**; the email says "N of M invited candidates have completed" when not everyone has.
   If everyone finished but nobody agreed, the buyer gets a notice instead of a report.
-- **Scoring** (`src/rolefit/engine.ts`, the client's workbook as corrected in UAT 14 Dec 2026):
+- **Scoring** (`src/rolefit/engine.ts`, the client's workbook as corrected in UAT 14 and 17 Dec 2026):
   - the role's 12 strengths are ranked by O*NET demand; equal demand shares the average rank (3rd and 4th tied → 3.5),
-    but **each keeps the weight of its own position** (14.683% and 11.012%, not the average);
+    and **the average of those positions' weights too** (14.683% and 11.012% → both 12.848%; UAT 17 Dec 2026);
   - shortfall = max(0, candidate rank − role rank) × weight; the maximum gap per row is (13 − position) − role rank;
-  - Fit Score = 1 − shortfall ÷ maximum; stars come from fixed cut-offs (`QUINTILE_CUTOFFS`), not from the other candidates.
+  - Fit Score = 1 − shortfall ÷ maximum; stars come from fixed cut-offs (`QUINTILE_CUTOFFS`: 30.353%, 40.002%, 48.617%, 58.508%), not from the other candidates.
 - **Columns** (UAT 16 Dec 2026): Rank, Internal Candidates, Fit Rating (stars), Most Aligned Strength, Least Aligned Strength.
-  Most Aligned = of the candidate's top six, the strength the role needs most with no shortfall (smallest shortfall if all six
-  fall short). Least Aligned = the largest weighted shortfall across all 12 (blank if none). The Fit Score is still computed and
+  Most Aligned = of all 12, the strength the role needs most with no shortfall (blank if every strength falls short; UAT 17 Dec
+  2026, the polar opposite of Least Aligned). Least Aligned = the largest weighted shortfall across all 12 (blank if none). The Fit Score is still computed and
   still orders the candidates, but its column is off unless `ROLE_FIT_SHOW_FIT_SCORE=true`.
 - **Career Match** scores every occupation with this same engine, so every Role-Fit scoring change applies to it too
   (`src/careers/matching.test.ts` checks the tie rule on Management Analysts).

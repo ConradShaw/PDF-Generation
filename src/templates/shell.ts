@@ -162,6 +162,7 @@ const paragraphsHtml = opts.archetypes
     `;
   })
   .join('');
+}
 
 export type StrengthsPageCopy = {
   heading: string;

@@ -101,8 +101,8 @@ export function matrixPage(opts: {
 }
 
 /**
- * Page 4: one full page for the Work Archetype, using the #1 strength only (UAT v7/v8). Every
- * strength tied for first is shown, each labelled with its own name.
+ * Page 4: one full page for the Work Archetype, using the #1 strength only (UAT v7/v8).
+ * Every strength tied for first is shown, each labelled with its own name.
  */
 export function archetypePage(opts: {
   name: string;
@@ -113,13 +113,41 @@ export function archetypePage(opts: {
   archetypes: Array<{ trait: string; text: string }>;
 }): string {
   const tied = opts.archetypes.length > 1;
+
   const intro = (tied ? opts.introTied : opts.intro).replace(
     '{trait}',
     opts.archetypes.map((a) => `<b>${escapeHtml(a.trait)}</b>`).join(' and '),
   );
+
+  const sectionHeadings = [
+    'DEFINING STRENGTH',
+    'CHARACTERISTIC EXPRESSION',
+    'VALUE CONTRIBUTION',
+    'POTENTIAL OVEREXTENSION',
+  ];
+
+  const formatArchetypeText = (text: string): string => {
+    let formatted = escapeHtml(text);
+
+    for (const heading of sectionHeadings) {
+      const regex = new RegExp(`(^|\\s)${heading}(?=\\s|$)`, 'g');
+
+      formatted = formatted.replace(
+        regex,
+        (_, prefix) => `${prefix}<br/><br/><b>${heading}</b><br/>`,
+      );
+    }
+
+    return formatted;
+  };
+
   const paragraphsHtml = opts.archetypes
-    .map((a) => `<p>${tied ? `<b>${escapeHtml(a.trait)}:</b> ` : ''}${escapeHtml(a.text)}</p>`)
+    .map(
+      (a) =>
+        `<p>${tied ? `<b>${escapeHtml(a.trait)}:</b> ` : ''}${formatArchetypeText(a.text)}</p>`,
+    )
     .join('');
+
   return `
   <section class="page">
     ${pageHeader(opts.name, opts.page, opts.heading)}
@@ -129,6 +157,7 @@ export function archetypePage(opts: {
     </div>
   </section>`;
 }
+
 
 export type StrengthsPageCopy = {
   heading: string;

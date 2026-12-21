@@ -141,25 +141,27 @@ export function archetypePage(opts: {
     return formatted;
   };
 
-  const paragraphsHtml = opts.archetypes
-    .map((a) => `
-      <p>
-        <b>Your Work Archetype is: ${escapeHtml(a.trait)}.</b><br/><br/>
-        ${formatArchetypeText(a.text)}
-      </p>
-    `)
-    .join('');
- 
-  return `
-  <section class="page">
-    ${pageHeader(opts.name, opts.page, opts.heading)}
-    <div class="archetype">
-      <p>${intro}</p>
-      ${paragraphsHtml}
-    </div>
-  </section>`;
-}
+const paragraphsHtml = opts.archetypes
+  .map((a) => {
+    const formattedText = formatArchetypeText(a.text);
+    const firstLineEnd = formattedText.indexOf('<br/>');
 
+    const archetypeHeading = firstLineEnd >= 0
+      ? formattedText.slice(0, firstLineEnd)
+      : formattedText;
+
+    const description = firstLineEnd >= 0
+      ? formattedText.slice(firstLineEnd)
+      : '';
+
+    return `
+      <p>
+        <b>Your Work Archetype is: ${archetypeHeading}</b>
+        ${description}
+      </p>
+    `;
+  })
+  .join('');
 
 export type StrengthsPageCopy = {
   heading: string;

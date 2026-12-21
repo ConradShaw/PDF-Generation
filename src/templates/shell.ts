@@ -142,12 +142,14 @@ export function archetypePage(opts: {
   };
 
   const paragraphsHtml = opts.archetypes
-    .map(
-      (a) =>
-        `<p>${tied ? `<b>${escapeHtml(a.trait)}:</b> ` : ''}${formatArchetypeText(a.text)}</p>`,
-    )
+    .map((a) => `
+      <p>
+        <b>Your Work Archetype is: ${escapeHtml(a.trait)}.</b><br/><br/>
+        ${formatArchetypeText(a.text)}
+      </p>
+    `)
     .join('');
-
+ 
   return `
   <section class="page">
     ${pageHeader(opts.name, opts.page, opts.heading)}

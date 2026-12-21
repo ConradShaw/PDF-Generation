@@ -162,6 +162,15 @@ const paragraphsHtml = opts.archetypes
     `;
   })
   .join('');
+  
+  return `
+  <section class="page">
+    ${pageHeader(opts.name, opts.page, opts.heading)}
+    <div class="archetype">
+      <p>${intro}</p>
+      ${paragraphsHtml}
+    </div>
+  </section>`;
 }
 
 export type StrengthsPageCopy = {

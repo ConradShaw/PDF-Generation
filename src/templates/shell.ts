@@ -144,6 +144,12 @@ export function archetypePage(opts: {
       (_, heading, trait) =>
       `${heading}<b>${trait}:</b> `,
     );
+
+    // Bold the Work Archetype name at the start of its characteristic expression.
+    formatted = formatted.replace(
+      /(<b>CHARACTERISTIC EXPRESSION<\/b><br\/>\s*)(The [A-Za-z]+)/,
+      '$1<b>$2</b>',
+    );
     
     return formatted;
   };

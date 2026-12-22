@@ -12,7 +12,7 @@
   "summaryStrengthsOnly": "Your characteristic strengths suggest particular alignment with roles requiring {strengths}.",
   "archetypeHeading": "Your Work Archetype",
   "archetypeIntro": "Each of your 12 strengths has a Work Archetype. They are listed from your highest-ranked strength to your lowest:",
-  "archetypeIntroSingle": "Your highest-ranked strength is {trait}. It shapes how you naturally show up at work:",
+  "archetypeIntroSingle": "Your highest-ranked strength is {trait}. It shapes how you naturally show up at work.",
   "attribution": "Career interest results come from the O*NET® Interest Profiler. Changes were made: occupation Work Styles were mapped by ShawSight to the 12 SSM® strengths, and results are shown as star ratings.",
   "fitNotCompetence": [
     "SSM® adds a personality dimension to an established interest-based occupational matching framework.",

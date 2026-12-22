@@ -115,8 +115,8 @@ export function archetypePage(opts: {
   const tied = opts.archetypes.length > 1;
 
   const intro = (tied ? opts.introTied : opts.intro).replace(
-    '{trait}',
-    opts.archetypes.map((a) => `<b>${escapeHtml(a.trait)}</b>`).join(' and '),
+  '{trait}',
+  opts.archetypes.map((a) => escapeHtml(a.trait)).join(' and '),
   );
 
   const sectionHeadings = [
@@ -146,23 +146,32 @@ export function archetypePage(opts: {
 
     return formatted;
   };
+  
+  const paragraphsHtml = opts.archetypes
+  .map((a, index) => {
+    let formattedText = formatArchetypeText(a.text);
 
-const paragraphsHtml = opts.archetypes
-  .map((a) => {
-    const formattedText = formatArchetypeText(a.text);
     const firstLineEnd = formattedText.indexOf('<br/>');
 
     const archetypeHeading = firstLineEnd >= 0
       ? formattedText.slice(0, firstLineEnd)
       : formattedText;
 
-    const description = firstLineEnd >= 0
+    let description = firstLineEnd >= 0
       ? formattedText.slice(firstLineEnd)
       : '';
 
+    // Insert the introductory sentence beneath DEFINING STRENGTH.
+    if (index === 0) {
+      description = description.replace(
+        '<b>DEFINING STRENGTH</b><br/>',
+        `<b>DEFINING STRENGTH</b><br/>${intro}<br/><br/>`,
+      );
+    }
+
     return `
       <p>
-        <b>Your Work Archetype is: ${archetypeHeading}</b>
+        Your <b>Work Archetype</b> is: <b>${archetypeHeading}</b>
         ${description}
       </p>
     `;
@@ -172,10 +181,9 @@ const paragraphsHtml = opts.archetypes
   return `
   <section class="page">
     ${pageHeader(opts.name, opts.page, opts.heading)}
-    <div class="archetype">
-      <p>${intro}</p>
+    <div class="archetype">     
       ${paragraphsHtml}
-    </div>
+    </div>   
   </section>`;
 }
 

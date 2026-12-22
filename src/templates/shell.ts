@@ -140,9 +140,9 @@ export function archetypePage(opts: {
 
     // Bold the defining strength name.
     formatted = formatted.replace(
-      /(<b>DEFINING STRENGTH<\/b><br\/>[\s\S]*?)(<br\/>)([^<\r\n]+)(?=\s|<br\/>)/,
-      (_, prefix, lineBreak, trait) =>
-      `${prefix}${lineBreak}<b>${trait.trim()}:</b><br/>`,
+      /(<b>DEFINING STRENGTH<\/b><br\/>\s*)([A-Za-z]+)\s+/,
+      (_, heading, trait) =>
+      `${heading}<b>${trait}:</b> `,
     );
     
     return formatted;

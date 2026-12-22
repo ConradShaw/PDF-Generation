@@ -9,6 +9,8 @@ import {
   type Category,
 } from '../scoring/traits.js';
 import type { DistributionData } from '../scoring/teamRankings.js';
+import type { ArchetypeCounts } from '../scoring/teamArchetypes.js';
+import { TEAM_ARCHETYPES_CSS, teamArchetypesHtml } from './teamArchetypes.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const LOGO_PATH = join(__dirname, '../../logo.png');
@@ -155,6 +157,7 @@ export function renderTeamHtml(opts: {
   orderedTraits: string[];
   ranks: Record<string, number>;
   distributionData: DistributionData;
+  archetypes: ArchetypeCounts;
 }): string {
   const copy = teamCopy;
   const ind = individualCopy;
@@ -219,7 +222,7 @@ export function renderTeamHtml(opts: {
     </table>`;
 
   return `<!DOCTYPE html>
-<html><head><meta charset="utf-8"><style>${BASE_CSS}</style></head>
+<html><head><meta charset="utf-8"><style>${BASE_CSS}${TEAM_ARCHETYPES_CSS}</style></head>
 <body>
   <section class="page">
     <h1>Shaw Strengths Matrix® Assessment</h1>
@@ -275,6 +278,12 @@ export function renderTeamHtml(opts: {
       <tbody>${activitiesTable}</tbody>
     </table>
     <div class="info">${copy.howToReadWorkActivities}</div>
+  </section>
+
+  <section class="page">
+    ${header(7, 'Team Work Archetype Overview')}
+    ${teamArchetypesHtml(opts.archetypes)}
+    <div class="info">${copy.howToReadArchetypes}${opts.archetypes.tiedMembers ? ` ${copy.archetypesTiedNote}` : ''}</div>
   </section>
 
   <section class="page">

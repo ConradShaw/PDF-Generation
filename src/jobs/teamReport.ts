@@ -2,6 +2,7 @@ import { env } from '../env.js';
 import { buildSurveyResultsFromDb } from '../scoring/fromAnswers.js';
 import { rankTraits } from '../scoring/tieBreaker.js';
 import { calculateTeamRankings } from '../scoring/teamRankings.js';
+import { countArchetypes } from '../scoring/teamArchetypes.js';
 import {
   fetchAssessmentData,
   uploadPdfToStorage,
@@ -91,6 +92,7 @@ export async function processTeamReport(
     orderedTraits,
     ranks: finalRanks,
     distributionData,
+    archetypes: countArchetypes(individualResults),
   });
   const pdfBytes = await htmlToPdf(html);
   const pdfFilename = teamFilename(companyName, dateStr);

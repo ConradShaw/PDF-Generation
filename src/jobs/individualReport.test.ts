@@ -51,6 +51,9 @@ afterEach(() => {
   env.isProduction = false;
 });
 
+/** The archetype's heading line, e.g. "The Confidant  —  Relates.": the page lays the rest of the text out in sections. */
+const archetypeHeading = (t: string) => archetypeFor(t).split('\n')[0].trim();
+
 describe('processIndividualReport: free Strength Profile (psychometrics route)', () => {
   beforeEach(() => {
     vi.mocked(db.fetchAssessmentData).mockResolvedValue(ladderBundle({ assessment_type: 'psychometrics' }));
@@ -81,9 +84,9 @@ describe('processIndividualReport: free Strength Profile (psychometrics route)',
     await processIndividualReport('assess-1');
 
     const html = vi.mocked(htmlToPdf).mock.calls[0][0];
-    expect(html).toContain(archetypeFor('Empathy'));
+    expect(html).toContain(archetypeHeading('Empathy'));
     for (const t of TRAITS.filter((t) => t !== 'Empathy')) {
-      expect(html).not.toContain(archetypeFor(t));
+      expect(html).not.toContain(archetypeHeading(t));
     }
   });
 
@@ -107,8 +110,8 @@ describe('processIndividualReport: free profile with a tie for first', () => {
     await processIndividualReport('assess-1');
 
     const html = vi.mocked(htmlToPdf).mock.calls[0][0];
-    for (const t of TRAITS.slice(0, 3)) expect(html).toContain(archetypeFor(t));
-    for (const t of TRAITS.slice(3)) expect(html).not.toContain(archetypeFor(t));
+    for (const t of TRAITS.slice(0, 3)) expect(html).toContain(archetypeHeading(t));
+    for (const t of TRAITS.slice(3)) expect(html).not.toContain(archetypeHeading(t));
     expect(html).toContain('tied');
   });
 });

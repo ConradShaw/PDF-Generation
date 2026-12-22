@@ -30,8 +30,8 @@ describe('free Strength Profile', () => {
       orderedTraits: ordered,
       ranks,
       archetypes: [
-        { trait: 'Initiative', text: 'TEXT-INITIATIVE' },
-        { trait: 'Practicality', text: 'TEXT-PRACTICALITY' },
+        { trait: 'Initiative', text: 'DEFINING STRENGTH\nInitiative\nTEXT-INITIATIVE' },
+        { trait: 'Practicality', text: 'DEFINING STRENGTH\nPracticality\nTEXT-PRACTICALITY' },
       ],
       unlockUrl: 'https://x.test/',
     });
@@ -384,19 +384,23 @@ describe('summarySentence', () => {
 });
 
 describe('free profile: single and tied top strength', () => {
+  const section = (trait: string, text: string) => `The Name — Verb.\nDEFINING STRENGTH\n${trait}\n${text}`;
   const render = (archetypes: Array<{ trait: string; text: string }>) =>
     renderProfileHtml({ first: 'Ada', last: 'Lovelace', dateStr: '2026-11-19', orderedTraits: ordered, ranks, archetypes, unlockUrl: 'https://x.test/' });
 
-  it('introduces a single top strength by name, without any "tied" wording and without labelling the paragraph', () => {
-    const html = render([{ trait: 'Empathy', text: 'EMPATHY-TEXT' }]);
-    expect(html).toContain('Your highest-ranked strength is <b>Empathy</b>');
+  it('introduces a single top strength by name, without any "tied" wording, and labels its definition', () => {
+    const html = render([{ trait: 'Empathy', text: section('Empathy', 'EMPATHY-TEXT') }]);
+    expect(html).toContain('Your highest-ranked strength is Empathy');
     expect(html).not.toContain('tied');
-    expect(html).not.toContain('<b>Empathy:</b>');
+    expect(html).toContain('<b>Empathy:</b> EMPATHY-TEXT');
   });
 
   it('introduces tied strengths together and labels each paragraph with its strength', () => {
-    const html = render([{ trait: 'Empathy', text: 'EMPATHY-TEXT' }, { trait: 'Fairness', text: 'FAIRNESS-TEXT' }]);
-    expect(html).toContain('<b>Empathy</b> and <b>Fairness</b>');
+    const html = render([
+      { trait: 'Empathy', text: section('Empathy', 'EMPATHY-TEXT') },
+      { trait: 'Fairness', text: section('Fairness', 'FAIRNESS-TEXT') },
+    ]);
+    expect(html).toContain('are tied: Empathy and Fairness');
     expect(html).toContain('<b>Empathy:</b> EMPATHY-TEXT');
     expect(html).toContain('<b>Fairness:</b> FAIRNESS-TEXT');
   });

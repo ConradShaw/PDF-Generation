@@ -1,0 +1,69 @@
+# Looks for a new O*NET database release every Monday. When there is one, it rebuilds data/onet-occupations.json
+# (including the stored 1-12 ranks), runs the tests and opens a pull request. Nothing reaches production until it is merged.
+# Uses O*NET's public database download (CC BY 4.0), not the O*NET Web Services API.
+name: O*NET release check
+on:
+  schedule:
+    - cron: '0 20 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+concurrency: onet-update
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Compare the published release with ours
+        id: check
+        run: |
+          latest=$(curl -fsSL --retry 3 https://www.onetcenter.org/database.html | grep -oE 'db_[0-9]+_[0-9]+_csv' | sed -E 's/db_([0-9]+)_([0-9]+)_csv/\1.\2/' | sort -uV | tail -1)
+          current=$(grep -oE 'O\*NET [0-9]+\.[0-9]+ Database' data/onet-occupations.json | head -1 | grep -oE '[0-9]+\.[0-9]+')
+          [ -n "$latest" ] && [ -n "$current" ] || { echo "::error::Could not read the release number (O*NET page: '$latest', ours: '$current')"; exit 1; }
+          echo "published $latest, ours $current"
+          newer=$(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -1)
+          branch="onet-$latest"
+          if [ "$newer" = "$current" ]; then echo "Up to date"; go=false
+          elif git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then echo "$branch is already waiting for review"; go=false
+          else go=true; fi
+          { echo "latest=$latest"; echo "current=$current"; echo "branch=$branch"; echo "go=$go"; } >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.go == 'true'
+        with:
+          node-version: 20
+      - name: Import and test
+        if: steps.check.outputs.go == 'true'
+        env:
+          LATEST: ${{ steps.check.outputs.latest }}
+        run: |
+          mkdir "$RUNNER_TEMP/onet"
+          for f in work_styles career_interest_types; do
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/onet/$f.csv" "https://www.onetcenter.org/dl_files/database/db_${LATEST/./_}_csv/$f.csv"
+          done
+          npm ci
+          npx tsx scripts/import-onet.ts "$RUNNER_TEMP/onet" "$LATEST" | tee "$RUNNER_TEMP/summary.txt"
+          npx tsc --noEmit
+          npx vitest run
+      - name: Open a pull request
+        if: steps.check.outputs.go == 'true'
+        env:
+          LATEST: ${{ steps.check.outputs.latest }}
+          CURRENT: ${{ steps.check.outputs.current }}
+          BRANCH: ${{ steps.check.outputs.branch }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$BRANCH"
+          git add data/onet-occupations.json
+          git commit -m "Update occupations to O*NET $LATEST"
+          git push origin "$BRANCH"
+          { echo "O*NET $LATEST is out (we use $CURRENT). The occupation data was rebuilt and all tests pass."; echo; echo '```'; cat "$RUNNER_TEMP/summary.txt"; echo '```'; echo "Merging publishes it to production. The website's own check then updates its role list and the About page version."; } > "$RUNNER_TEMP/body.md"
+          gh pr create --base main --head "$BRANCH" --title "Update occupations to O*NET $LATEST" --body-file "$RUNNER_TEMP/body.md" \
+            || gh issue create --title "O*NET $LATEST is ready to merge (branch $BRANCH)" --body-file "$RUNNER_TEMP/body.md"

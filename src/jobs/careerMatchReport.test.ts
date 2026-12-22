@@ -47,6 +47,9 @@ afterEach(() => {
   env.disableReportEmails = false;
 });
 
+/** The archetype's heading line, e.g. "The Confidant  —  Relates.": the page lays the rest of the text out in sections. */
+const archetypeHeading = (t: string) => archetypeFor(t).split('\n')[0].trim();
+
 describe('processCareerMatchReport: success', () => {
   it('reads the stored 66 answers (no retake), stores the PDF, emails it and records when it was emailed', async () => {
     const { pdfPath } = await processCareerMatchReport('p1');
@@ -64,8 +67,8 @@ describe('processCareerMatchReport: success', () => {
     await processCareerMatchReport('p1');
     const html = vi.mocked(htmlToPdf).mock.calls[0][0];
     // UAT v7: one full archetype page, based on the top strength only.
-    expect(html).toContain(archetypeFor('Empathy'));
-    for (const t of TRAITS.filter((t) => t !== 'Empathy')) expect(html).not.toContain(archetypeFor(t));
+    expect(html).toContain(archetypeHeading('Empathy'));
+    for (const t of TRAITS.filter((t) => t !== 'Empathy')) expect(html).not.toContain(archetypeHeading(t));
     expect(html).toContain('data-stars="5"');
     const stars = (html.match(/data-stars="[1-5]"/g) ?? []).map((s) => Number(s[12]));
     expect(stars.length).toBeGreaterThan(0);

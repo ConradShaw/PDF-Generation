@@ -1,3 +1,4 @@
+import { rankDemand } from '../rolefit/engine.js';
 import { TRAITS, type Trait } from '../scoring/traits.js';
 import { WORK_STYLE_IMPACT_MAX } from './constants.js';
 import type { Occupation, Riasec } from './types.js';
@@ -104,7 +105,7 @@ export function buildOccupations(
         Math.round((Math.max(0, value) / WORK_STYLE_IMPACT_MAX) * 1000) / 10;
     }
     if (!complete) continue;
-    occupations.push({ code, title, profileDate: date || undefined, riasec: interests as Riasec, requirements });
+    occupations.push({ code, title, profileDate: date || undefined, riasec: interests as Riasec, requirements, ranks: rankDemand(requirements) });
   }
   return occupations.sort((a, b) => a.code.localeCompare(b.code));
 }

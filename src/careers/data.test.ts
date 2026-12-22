@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { rankDemand, targetProfile } from '../rolefit/engine.js';
 import { TRAITS } from '../scoring/traits.js';
 import {
   archetypeFor,
@@ -43,6 +44,16 @@ describe('archetypeFor / owner data messages', () => {
 });
 
 describe('bundled O*NET data', () => {
+  it('stores the 1-12 ranks, averaged for ties, for every occupation, so both reports read the same ones', () => {
+    for (const occ of occupations) expect(occ.ranks, occ.title).toEqual(rankDemand(occ.requirements));
+    const analysts = occupations.find((o) => o.title === 'Management Analysts')!;
+    expect(analysts.ranks).toMatchObject({ Curiosity: 3.5, Discipline: 3.5, Confidence: 7.5, Tenacity: 7.5 });
+    const weight = Object.fromEntries(targetProfile(analysts).map((r) => [r.trait, r.weight]));
+    expect(weight.Curiosity).toBeCloseTo(0.12848, 4);
+    expect(weight.Discipline).toBe(weight.Curiosity);
+    expect(weight.Tenacity).toBeCloseTo(0.04065, 4);
+  });
+
   it('covers roughly a thousand occupations, each with all 12 strength requirements in 0-100', () => {
     expect(occupations.length).toBeGreaterThan(800);
     for (const occ of occupations) {

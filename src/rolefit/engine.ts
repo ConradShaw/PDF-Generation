@@ -60,35 +60,30 @@ export type RatedCandidate = {
 
 const average = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
 
+/** Rank the 12 strengths by demand: 1 = needed most, equal demand shares the average of the positions it fills. */
+export function rankDemand(requirements: Record<Trait, number>): Record<Trait, number> {
+  return Object.fromEntries(
+    TRAITS.map((trait) => {
+      const higher = TRAITS.filter((t) => requirements[t] > requirements[trait]).length;
+      const equal = TRAITS.filter((t) => requirements[t] === requirements[trait]).length;
+      return [trait, higher + (equal + 1) / 2];
+    }),
+  ) as Record<Trait, number>;
+}
+
 /**
- * The target role as the 12 strengths ranked by how much the occupation demands them. Equal demand shares the
- * average rank and the average weight of the positions they share; the display order of tied strengths stays the fixed SSM order (Array.sort
- * is stable and TRAITS is already in that order), so the profile is the same on every run.
+ * The target role as the 12 strengths in rank order, from the ranks stored with the occupation. Strengths that
+ * share a rank also share the average weight of their positions; their display order stays the fixed SSM order
+ * (Array.sort is stable and TRAITS is already in that order), so the profile is the same on every run.
  */
 export function targetProfile(occupation: Occupation): RoleProfileRow[] {
-  const sorted = [...TRAITS]
-    .map((trait) => ({ trait, demand: occupation.requirements[trait] }))
-    .sort((a, b) => b.demand - a.demand);
-
-  const rows: RoleProfileRow[] = [];
-  for (let start = 0; start < sorted.length; ) {
-    let end = start;
-    while (end + 1 < sorted.length && sorted[end + 1].demand === sorted[start].demand) end++;
-    const positions = Array.from({ length: end - start + 1 }, (_, k) => start + k + 1);
-    const rank = average(positions);
-    const weight = average(positions.map((p) => POSITION_WEIGHTS[p - 1]));
-    for (const position of positions) {
-      rows.push({
-        rank,
-        position,
-        trait: sorted[position - 1].trait,
-        category: categoryForRankNumber(position),
-        weight,
-      });
-    }
-    start = end + 1;
-  }
-  return rows;
+  const ranks = occupation.ranks ?? rankDemand(occupation.requirements);
+  const sorted = [...TRAITS].sort((a, b) => ranks[a] - ranks[b]);
+  return sorted.map((trait, i) => {
+    const position = i + 1;
+    const tied = POSITION_WEIGHTS.filter((_, p) => ranks[sorted[p]] === ranks[trait]);
+    return { rank: ranks[trait], position, trait, category: categoryForRankNumber(position), weight: average(tied) };
+  });
 }
 
 /**

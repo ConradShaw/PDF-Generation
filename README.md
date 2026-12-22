@@ -82,7 +82,7 @@ With `NODE_ENV=production` (the Docker image) the free-profile and career jobs *
 Regenerate occupations (download the CSV database from https://www.onetcenter.org/database.html):
 
 ```bash
-npx tsx scripts/import-onet.ts <dir-with-csvs> 31.0
+npx tsx scripts/import-onet.ts <dir-with-csvs> 31.1
 ```
 
 O*NET attribution (CC BY 4.0) is printed in the Career Match report; keep it.

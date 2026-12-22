@@ -35,11 +35,15 @@ describe('HTML templates', () => {
       orderedTraits: [...TRAITS],
       ranks,
       distributionData: distributionData as any,
+      archetypes: { counts: { Curiosity: 3, Foresight: 1 }, members: 4, tiedMembers: 0 },
     });
     expect(html).toContain('Acme');
     expect(html).toContain('Team Strength Distribution');
     expect(html).toContain('<svg');
     expect(html).toContain('Change Alignment Guide');
+    expect(html).toContain('Team Work Archetype Overview');
+    expect(html).toContain('Explorers');
+    expect(html).not.toContain('tied for #1');
   });
 });
 

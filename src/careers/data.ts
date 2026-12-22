@@ -16,6 +16,11 @@ export function archetypeFor(trait: string): string {
   return text;
 }
 
+/** The archetype's short name from its heading ("The Explorer  —  Discovers." -> "Explorer"), so a rename there reaches every report. */
+export function archetypeName(trait: string): string {
+  return /^The\s+([A-Za-z]+)/.exec(archetypeFor(trait).trim())?.[1] ?? trait;
+}
+
 type OwnerData = {
   archetypes: { placeholder: boolean };
   mapping: { placeholder: boolean };

@@ -110,7 +110,7 @@ function reportEmailHtml(opts: {
     If you have any questions, please reach out to
     <a href="mailto:support@shawsight.com" style="color: #007697;">support@shawsight.com</a>
   </p>
-  <p style="margin-top: 30px;">Best regards,<br><strong>Conrad Shaw</strong><br>Shaw Strengths Matrix®</p>
+  <p style="margin-top: 30px;">Best regards,<br><strong>ShawSight Pty Ltd</strong></p>
 </div>
 </body>
 </html>`;
@@ -210,7 +210,7 @@ export async function sendRoleFitNoConsentEmail(email: string, organisation: str
   <p style="margin-top: 30px;">
     <a href="mailto:support@shawsight.com" style="color: #007697;">support@shawsight.com</a>
   </p>
-  <p style="margin-top: 30px;">Best regards,<br><strong>Conrad Shaw</strong><br>Shaw Strengths Matrix®</p>
+  <p style="margin-top: 30px;">Best regards,<br><strong>ShawSight Pty Ltd</strong></p>
 </div>
 </body>
 </html>`;
@@ -252,7 +252,7 @@ export async function sendTeamReportEmail(
   <p>If you have any questions about your team report, please contact us at
     <a href="mailto:support@shawsight.com" style="color: #007697;">support@shawsight.com</a>
   </p>
-  <p>Best regards,<br><strong>Shaw Strengths Matrix® Team</strong></p>
+  <p>Best regards,<br><strong>ShawSight Pty Ltd</strong></p>
 </div>
 </body>
 </html>`;

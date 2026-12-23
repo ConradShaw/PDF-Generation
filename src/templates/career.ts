@@ -185,7 +185,16 @@ export function renderCareerHtml(opts: {
     </div>
     ${interestLegend(opts.riasec)}
   </section>`,
-  
+        `
+  <section class="page">
+    ${pageHeader(name, 7, copy.matchesHeading)}
+    <p style="font-size:10px">${copy.matchesNote}</p>
+    <table class="matches"><tbody>${matchRows}</tbody></table>
+    <p><b>${escapeHtml(summary)}</b></p>
+    <div class="info">${copy.fitNotCompetence.join('<br/>')}</div>
+    <div class="attribution">${escapeHtml(opts.attribution)}<br/>${copy.attribution}</div>
+    <div>ShawSight Pty Ltd &nbsp;|&nbsp; ABN: 38688414557</div>
+  </section>`,  
   ].join('');
 
   return reportDocument(CAREER_CSS, body);

@@ -90,15 +90,15 @@ function interestLegend(riasec: Riasec): string {
       </tr>`;
     })
     .join('');
-  return `<table class="legend">
+  return `<p class="legend-note" style="margin-bottom:12px">${careerCopy.legendNote}</p>
+    <table class="legend">
       <thead><tr>
         <th>${careerCopy.legendScoreHeading}</th>
         <th>Interest</th>
         <th>${careerCopy.legendHeading}</th>
       </tr></thead>
       <tbody>${rows}</tbody>
-    </table>
-    <p class="legend-note">${careerCopy.legendNote}</p>`;
+    </table>`;
 }
 
 /** "A, B and C" */

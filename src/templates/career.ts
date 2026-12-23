@@ -193,8 +193,7 @@ export function renderCareerHtml(opts: {
     <p><b>${escapeHtml(summary)}</b></p>
     <div class="info">${copy.fitNotCompetence.join('<br/>')}</div>
     <div class="attribution">${escapeHtml(opts.attribution)}<br/>${copy.attribution}</div>
-    <div>ShawSight Pty Ltd &nbsp;|&nbsp; ABN: 38688414557</div>
-  </section>`,  
+  </section>`,
   ].join('');
 
   return reportDocument(CAREER_CSS, body);

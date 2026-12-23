@@ -185,7 +185,7 @@ export function renderCareerHtml(opts: {
     </div>
     ${interestLegend(opts.riasec)}
   </section>`,
-    `
+  
   ].join('');
 
   return reportDocument(CAREER_CSS, body);

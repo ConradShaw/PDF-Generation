@@ -67,7 +67,7 @@ export async function sendIndividualReportEmail(
     If you have any questions about your report, please reach out to
     <a href="mailto:support@shawsight.com" style="color: #007697;">support@shawsight.com</a>
   </p>
-  <p style="margin-top: 30px;">Best regards,<br><strong>Conrad Shaw</strong><br>Shaw Strengths Matrix®</p>
+  <p style="margin-top: 30px;">Best regards,<br><strong>ShawSight Pty Ltd</strong></p>
 </div>
 </body>
 </html>`;

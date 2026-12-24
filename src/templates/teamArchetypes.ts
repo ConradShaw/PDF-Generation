@@ -60,8 +60,8 @@ export function teamArchetypesHtml({ counts, members }: ArchetypeCounts): string
 
   return `<table class="arch">
     <colgroup><col style="width:17%"><col style="width:21.5%"><col style="width:21.5%"><col style="width:21.5%"><col style="width:18.5%"></colgroup>
-    <thead><tr><th></th>${ORIENTATIONS.map((o) => `<th>${o}</th>`).join('')}<th>Function total</th></tr></thead>
+    <thead><tr><th></th>${ORIENTATIONS.map((o) => `<th>${o}</th>`).join('')}<th>Temporal Preference total</th></tr></thead>
     <tbody>${body}</tbody>
-    <tfoot><tr><th class="foot">Orientation total</th>${columns}<td class="total"><span class="num">${members}</span><span class="pct">100%</span></td></tr></tfoot>
+    <tfoot><tr><th class="foot">Cognitive Preference total</th>${columns}<td class="total"><span class="num">${members}</span><span class="pct">100%</span></td></tr></tfoot>
   </table>`;
 }

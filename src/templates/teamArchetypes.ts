@@ -6,7 +6,7 @@ import { ARCHETYPE_GRID, ORIENTATIONS, type ArchetypeCounts } from '../scoring/t
 const ROW_COLORS: Record<string, { accent: string; rgb: string }> = {
   Intuition: { accent: '#a9762f', rgb: '196,145,70' },
   Thinking: { accent: '#2f5c8f', rgb: '70,114,168' },
-  Feeling: { accent: '#b04a3f', rgb: '201,112,104' },
+  Feeling: { accent: '#806080', rgb: '201,112,104' },
   Sensing: { accent: '#5f6b33', rgb: '142,152,104' },
 };
 const MIN_TINT = 0.18;

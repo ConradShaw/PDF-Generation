@@ -55,7 +55,7 @@
   "weightingNote": "Note: Not every strength matters equally. The SSM proprietary algorithm reflects the relative importance of each strength within the occupation, giving greater weight to strengths that are more characteristic of the role and less weight to those that are peripheral.",
   "tableHeads": {
     "rank": "Rank",
-    "candidate": "Internal Candidates",
+    "candidate": "Candidates",
     "rating": "Fit Rating",
     "aligned": "Most Aligned Strength",
     "misaligned": "Least Aligned Strength",

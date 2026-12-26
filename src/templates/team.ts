@@ -263,37 +263,19 @@ export function renderTeamHtml(opts: {
   </section>
 
   <section class="page">
-    ${header(5, 'Team Mapping to O*NET® Work Styles')}
-    <table class="results">
-      <thead><tr><th>Rank</th><th>Category</th><th>SSM Strength®</th><th>Work Style (O*NET®)</th><th>Description</th></tr></thead>
-      <tbody>${stylesTable}</tbody>
-    </table>
-    <div class="info">${copy.howToReadWorkStyles}</div>
-  </section>
-
-  <section class="page">
-    ${header(6, 'Mapping to O*NET® Work Activities')}
-    <table class="results">
-      <thead><tr><th>Rank</th><th>Category</th><th>SSM Strength®</th><th>Work Activities (O*NET®)</th></tr></thead>
-      <tbody>${activitiesTable}</tbody>
-    </table>
-    <div class="info">${copy.howToReadWorkActivities}</div>
-  </section>
-
-  <section class="page">
-    ${header(7, 'Team Work Archetype Overview')}
+    ${header(5, 'Team Work Archetype Overview')}
     ${teamArchetypesHtml(opts.archetypes)}
     <div class="info">${copy.howToReadArchetypes}${opts.archetypes.tiedMembers ? ` ${copy.archetypesTiedNote}` : ''}</div>
   </section>
 
   <section class="page">
-    ${header(8, 'Team Strength Distribution')}
+    ${header(6, 'Team Strength Distribution')}
     <div class="chart-wrap">${distributionChartSvg(opts.orderedTraits, opts.distributionData)}</div>
     <div class="info">${copy.howToReadDistribution}</div>
   </section>
 
   <section class="page">
-    ${header(9, 'Change Alignment Guide')}
+    ${header(7, 'Change Alignment Guide')}
     <table class="results">
       <thead>
         <tr>

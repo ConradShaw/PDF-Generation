@@ -287,10 +287,6 @@ export function renderTeamHtml(opts: {
       </thead>
       <tbody>${changeRows}</tbody>
     </table>
-  </section>
-
-  <section class="page">
-    ${header(10, 'Change Alignment Guide')}
     <div class="info">${copy.howToReadChangeAlignment}</div>
   </section>
 </body></html>`;

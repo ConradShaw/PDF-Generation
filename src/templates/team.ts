@@ -98,7 +98,7 @@ function distributionChartSvg(
       }
     }
   
-    // Below two rows limit trait labels to 12 characters and right-aligns them so they do not cross into the bar chart.
+  /** Below two rows limit trait labels to 12 characters and right-aligns them so they do not cross into the bar chart.
     const label = trait.slice(0, 12);
     bars += `<text x="${x + barW / 2}" y="${bottom + chartH + 14}" text-anchor="end" font-size="8" transform="rotate(-40 ${x + barW / 2} ${bottom + chartH + 14})">${escapeHtml(label)}</text>`;
   });

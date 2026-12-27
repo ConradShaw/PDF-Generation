@@ -30,7 +30,7 @@ RUN_WORKER=1
 APP_URL=https://your-site   # used for the 'Unlock Career Matches' link in the free report email
 BULL_BOARD_USER=admin       # optional; with PASSWORD, protects /admin/queues
 BULL_BOARD_PASSWORD=...
-ROLE_FIT_SHOW_FIT_SCORE=true  # true brings back the Fit Score column in the Role-Fit report (hidden since UAT 16 Dec 2026)
+ROLE_FIT_SHOW_FIT_SCORE=false  # true brings back the Fit Score column in the Role-Fit report (hidden since UAT 16 Dec 2026)
 ```
 
 ## Local

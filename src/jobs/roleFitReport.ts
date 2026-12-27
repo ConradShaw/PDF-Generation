@@ -76,7 +76,7 @@ export async function processRoleFitReport(companyId: string): Promise<{ pdfPath
     occupation: { title: occupation.title, profileDate: occupation.profileDate },
     profile,
     candidates: rankCandidates(candidates, profile),
-    showFitScore: true,
+    showFitScore: env.roleFitShowFitScore,
   });
   const pdfBytes = await htmlToPdf(html);
   const filename = roleFitFilename(organisation, new Date().toISOString().slice(0, 10));

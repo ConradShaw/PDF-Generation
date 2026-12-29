@@ -131,7 +131,7 @@ export function alignment(
   };
 }
 
-/** The Role-Fit Analysis table: candidates best fit first (ties by name), each with score, stars and strengths. */
+/** The Role Fit Analysis table: candidates best fit first (ties by name), each with score, stars and strengths. */
 export function rankCandidates(candidates: Candidate[], profile: RoleProfileRow[]): RatedCandidate[] {
   return candidates
     .map((c) => ({ c, score: fitScore(c.ranks, profile) }))

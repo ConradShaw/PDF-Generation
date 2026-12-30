@@ -1,5 +1,5 @@
 /** The Work Archetypes Matrix (cognitive x temporal preferences), shared by the reports that print it. */
-export function ArchetypesMatrixHtml(): string {
+export function archetypesMatrixHtml(): string {
   return `
     <table class="matrix">
       <tr><td colspan="5">Work Archetypes Matrix</td></tr>

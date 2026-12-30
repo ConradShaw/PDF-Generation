@@ -110,7 +110,7 @@ export function workArchetypesPage(opts: {
   const c = opts.copy;
   return `
   <section class="page">
-    ${pageHeader(opts.name, opts.page, c.matrixHeading)}
+    ${pageHeader(opts.name, opts.page, c.archetypesHeading)}
     ${archetypesMatrixHtml()}
     <div class="info"><p><b>${c.howToRead}</b></p>${paragraphs(c.matrix)}</div>
   </section>`;

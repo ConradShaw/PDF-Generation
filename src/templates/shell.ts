@@ -43,6 +43,7 @@ export type ShellCopy = {
   contentsHeading: string;
   contents: readonly string[];
   matrixHeading: string;
+  archetypesHeading: string;
   howToRead: string;
   matrix: readonly string[];
 };

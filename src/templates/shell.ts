@@ -7,8 +7,7 @@ import {
   rowsHtml,
   type RankRow,
 } from './individual.js';
-import { strengthsMatrixHtml } from './matrix.js';
-import { archetypesMatrixHtml } from './matrix.js';
+import { strengthsMatrixHtml, archetypesMatrixHtml } from './matrix.js';
 
 /**
  * The pages the free Strength Profile and the paid Career Matches report have in common.
@@ -102,7 +101,7 @@ export function matrixPage(opts: {
 }
 
 /** Page 4: the Work Archetypes Matrix chart and how to read it. */
-export function WorkArchetypesPage(opts: {
+export function workArchetypesPage(opts: {
   name: string;
   page: number;
   copy: ShellCopy;
@@ -111,7 +110,7 @@ export function WorkArchetypesPage(opts: {
   return `
   <section class="page">
     ${pageHeader(opts.name, opts.page, c.matrixHeading)}
-    ${ArchetypesMatrixHtml()}
+    ${archetypesMatrixHtml()}
     <div class="info"><p><b>${c.howToRead}</b></p>${paragraphs(c.matrix)}</div>
   </section>`;
 }

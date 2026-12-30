@@ -7,7 +7,8 @@ import {
   rowsHtml,
   type RankRow,
 } from './individual.js';
-import { strengthsMatrixHtml, archetypesMatrixHtml } from './matrix.js';
+import { strengthsMatrixHtml } from './matrix.js';
+import { archetypesMatrixHtml } from './archetypesmatrix.js';
 
 /**
  * The pages the free Strength Profile and the paid Career Matches report have in common.

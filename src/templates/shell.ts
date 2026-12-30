@@ -101,8 +101,23 @@ export function matrixPage(opts: {
   </section>`;
 }
 
+/** Page 4: the Work Archetypes Matrix chart and how to read it. */
+export function WorkArchetypesPage(opts: {
+  name: string;
+  page: number;
+  copy: ShellCopy;
+}): string {
+  const c = opts.copy;
+  return `
+  <section class="page">
+    ${pageHeader(opts.name, opts.page, c.matrixHeading)}
+    ${ArchetypesMatrixHtml()}
+    <div class="info"><p><b>${c.howToRead}</b></p>${paragraphs(c.matrix)}</div>
+  </section>`;
+}
+
 /**
- * Page 4: one full page for the Work Archetype, using the #1 strength only (UAT v7/v8).
+ * Page 5: one full page for the Work Archetype, using the #1 strength only (UAT v7/v8).
  * Every strength tied for first is shown, each labelled with its own name.
  */
 export function archetypePage(opts: {
@@ -202,7 +217,7 @@ export type StrengthsPageCopy = {
   descriptions: Record<string, string>;
 };
 
-/** Page 5: the 12 ranked strengths, their categories and descriptions. */
+/** Page 6: the 12 ranked strengths, their categories and descriptions. */
 export function rankedStrengthsPage(opts: {
   name: string;
   page: number;

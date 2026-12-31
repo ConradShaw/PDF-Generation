@@ -149,6 +149,7 @@ const BASE_CSS = `
   .matrix { width: 100%; border-collapse: collapse; text-align: center; font-weight: bold; font-size: 10px; }
   .matrix td { border: 1px solid #000; padding: 8px 4px; }
   .matrix .cell-blue { background: #4d93d9; }
+  .matrix .cell-rose { background-color: #fecdd3; }
   .chart-wrap { text-align: center; margin: 8px 0; }
 `;
 
@@ -259,8 +260,10 @@ export function renderTeamHtml(opts: {
   <section class="page">
     ${header(4, 'Work Archetypes Matrix')}
     ${archetypesMatrixHtml()}
-    <p><b>${copy.howToRead}</b></p>
-    ${copy.howToReadArchetypes}
+    <div class="info">
+      <p><b>${copy.howToReadHeading}</b></p>
+      ${copy.howToReadArchetypesMatrix}
+    </div>
   </section>
 
   <section class="page">

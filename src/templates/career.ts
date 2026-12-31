@@ -13,6 +13,7 @@ import {
   rankedStrengthsPage,
   reportDocument,
   titlePage,
+  workArchetypesPage,
 } from './shell.js';
 
 /** Mini-IP Holland-area scores are 0–20; bars use this fixed domain (UAT). */
@@ -123,7 +124,7 @@ export function summarySentence(riasec: Riasec, topStrengths: string[]): string 
 
 /**
  * Paid report. UAT v8: identical to the free Strength Profile (same title page with the logo, ABN
- * and disclaimers, overview, SSM Matrix, one-page Work Archetype and the ranked strengths with
+ * and disclaimers, overview, SSM Matrix, Work Archetypes Matrix, one-page Work Archetype and the ranked strengths with
  * their how-to-read box), plus two sections: O*NET® RIASEC Career Interests and Career Matches.
  * The shared pages come from `shell.ts`, so the two reports cannot drift apart again.
  * Occupations are shown as stars only; within a star level they are alphabetical.
@@ -156,9 +157,10 @@ export function renderCareerHtml(opts: {
     titlePage({ title: copy.reportTitle, name, dateStr: opts.dateStr, legal: profileCopy.legal }),
     overviewPage({ name, page: 2, copy: { ...profileCopy, contents: profileCopy.contentsCareer } }),
     matrixPage({ name, page: 3, copy: profileCopy }),
+    workArchetypesPage({ name, page: 4, copy: profileCopy }),
     archetypePage({
       name,
-      page: 4,
+      page: 5,
       heading: profileCopy.archetypeHeading,
       intro: profileCopy.archetypeIntro,
       introTied: profileCopy.archetypeIntroTied,
@@ -167,7 +169,7 @@ export function renderCareerHtml(opts: {
     }),
     rankedStrengthsPage({
       name,
-      page: 5,
+      page: 6,
       orderedTraits: opts.orderedTraits,
       ranks: opts.ranks,
       copy: {
@@ -178,7 +180,7 @@ export function renderCareerHtml(opts: {
     }).html,
     `
   <section class="page">
-    ${pageHeader(name, 6, copy.interestsHeading)}
+    ${pageHeader(name, 7, copy.interestsHeading)}
     <p style="font-size:10px">${copy.interestsNote}</p>
     <div class="interests-gap">
       ${interestBars(opts.riasec)}
@@ -187,7 +189,7 @@ export function renderCareerHtml(opts: {
   </section>`,
         `
   <section class="page">
-    ${pageHeader(name, 7, copy.matchesHeading)}
+    ${pageHeader(name, 8, copy.matchesHeading)}
     <p style="font-size:10px">${copy.matchesNote}</p>
     <table class="matches"><tbody>${matchRows}</tbody></table>
     <p><b>${escapeHtml(summary)}</b></p>

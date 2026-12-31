@@ -18,10 +18,10 @@ const PROFILE_CSS = `
 `;
 
 /**
- * Free report (UAT v7/v8): title page, overview, the SSM Matrix, a full page for the Work Archetype
+ * Free report (UAT v7/v8): title page, overview, the SSM Matrix, the Work Archetypes Matrix, a full page for the Work Archetype
  * of the #1 strength only, then the 12 ranked strengths with the link to unlock Career Matches.
  *
- * The first five pages come from `shell.ts`, which the paid Career Matches report renders too, so
+ * The first six pages come from `shell.ts`, which the paid Career Matches report renders too, so
  * the free report is exactly the shared part of the paid one.
  *
  * `orderedTraits[0]` is the #1 strength; on a rank-1 tie the tie-breaker has already put the

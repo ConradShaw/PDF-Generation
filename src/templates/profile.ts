@@ -8,6 +8,7 @@ import {
   rankedStrengthsPage,
   reportDocument,
   titlePage,
+  workArchetypesPage,
 } from './shell.js';
 
 const PROFILE_CSS = `
@@ -52,9 +53,10 @@ export function renderProfileHtml(opts: {
     titlePage({ title: copy.reportTitle, name, dateStr: opts.dateStr, legal: copy.legal }),
     overviewPage({ name, page: 2, copy }),
     matrixPage({ name, page: 3, copy }),
+    workArchetypesPage({ name, page: 4, copy }),
     archetypePage({
       name,
-      page: 4,
+      page: 5,
       heading: copy.archetypeHeading,
       intro: copy.archetypeIntro,
       introTied: copy.archetypeIntroTied,
@@ -62,7 +64,7 @@ export function renderProfileHtml(opts: {
     }),
     rankedStrengthsPage({
       name,
-      page: 5,
+      page: 6,
       orderedTraits: opts.orderedTraits,
       ranks: opts.ranks,
       copy: {

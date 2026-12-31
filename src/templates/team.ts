@@ -1,6 +1,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { archetypesMatrixHtml } from './archetypesmatrix.js';
 import { individualCopy, teamCopy } from '../copy/index.js';
 import {
   categoryForRankNumber,
@@ -256,7 +257,12 @@ export function renderTeamHtml(opts: {
   </section>
 
   <section class="page">
-    ${header(4, 'Team Assessment Table')}
+    ${header(4, 'Work Archetypes Matrix')}
+    ${archetypesMatrixHtml()}
+  </section>
+
+  <section class="page">
+    ${header(5, 'Team Assessment Table')}
     <table class="results">
       <thead><tr><th>Rank</th><th>Category</th><th>SSM Strength®</th><th>Description</th></tr></thead>
       <tbody>${assessmentTable}</tbody>
@@ -265,19 +271,19 @@ export function renderTeamHtml(opts: {
   </section>
 
   <section class="page">
-    ${header(5, 'Team Work Archetype Overview')}
+    ${header(6, 'Team Work Archetype Overview')}
     ${teamArchetypesHtml(opts.archetypes)}
     <div class="info">${copy.howToReadArchetypes}${opts.archetypes.tiedMembers ? ` ${copy.archetypesTiedNote}` : ''}</div>
   </section>
 
   <section class="page">
-    ${header(6, 'Team Strength Distribution')}
+    ${header(7, 'Team Strength Distribution')}
     <div class="chart-wrap">${distributionChartSvg(opts.orderedTraits, opts.distributionData)}</div>
     <div class="info">${copy.howToReadDistribution}</div>
   </section>
 
   <section class="page">
-    ${header(7, 'Change Alignment Guide')}
+    ${header(8, 'Change Alignment Guide')}
     <table class="results">
       <thead>
         <tr>

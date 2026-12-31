@@ -259,7 +259,8 @@ export function renderTeamHtml(opts: {
   <section class="page">
     ${header(4, 'Work Archetypes Matrix')}
     ${archetypesMatrixHtml()}
-    <div class="info">${copy.howToReadArchetypesMatrix}</div>
+    <p><b>${copy.howToRead}</b></p>
+    ${copy.howToReadArchetypes}
   </section>
 
   <section class="page">

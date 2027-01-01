@@ -1,6 +1,5 @@
 import { env } from '../env.js';
-import { buildSurveyResultsFromDb } from '../scoring/fromAnswers.js';
-import { rankTraits } from '../scoring/tieBreaker.js';
+import { rankAssessment } from '../scoring/rankAssessment.js';
 import {
   fetchAssessmentData,
   fetchCompanyById,
@@ -22,7 +21,7 @@ import { enqueueCompanyReport } from '../queue/queues.js';
 
 export async function processIndividualReport(
   assessmentId: string,
-): Promise<{ pdfUrl: string }> {
+): Promise<{ pdfUrl: string | null }> {
   console.log(`[individual] Starting ${assessmentId}`);
   await updateAssessmentStatus(assessmentId, 'processing');
 
@@ -31,25 +30,26 @@ export async function processIndividualReport(
     const assessment = data.assessment;
     const demographics = data.demographics ?? {};
 
+    // Psychometric research participants must not be sent a report or any email: the survey platform they come
+    // from forbids it (UAT 1 Jan 2027). Their answers are complete, so the record is closed and nothing is made.
+    if (assessment.assessment_type === 'psychometrics') {
+      await updateAssessmentStatus(assessmentId, 'completed', { processed_at: new Date().toISOString() });
+      console.log(`[individual] ${assessmentId} is a psychometric response: recorded, no report`);
+      return { pdfUrl: null };
+    }
+
     const { first: firstName, last: lastName } = participantName(
       assessment,
       demographics,
     );
     const dateStr = reportDate(assessment);
 
-    const results = buildSurveyResultsFromDb(
-      data.answers,
-      data.questions,
-      data.options,
-    );
-    const { ordered, ranks } = rankTraits(results);
+    const { ordered, ranks } = rankAssessment(data);
 
-    // The free Strength Profile is the psychometrics/strength-profile report (no payment). A Role Fit
+    // The free Strength Profile is the strength-profile report (no payment). A Role Fit
     // candidate's individual report is that same report: the UAT asks for it to be the Strength Profile,
     // with the link to upgrade to Career Matches, rather than a second report of its own.
-    const isStrengthProfile =
-      assessment.assessment_type === 'psychometrics' ||
-      assessment.assessment_type === 'strength_profile';
+    const isStrengthProfile = assessment.assessment_type === 'strength_profile';
     const companyId = String(assessment.company_id ?? data.teamMember?.company_id ?? '');
     const company = companyId ? await fetchCompanyById(companyId).catch(() => null) : null;
     const isRoleFitCandidate = company?.report_kind === 'role_fit';

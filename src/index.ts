@@ -12,6 +12,7 @@ import {
 import { BULL_BOARD_BASE_PATH, mountBullBoard } from './queue/board.js';
 import { readJsonBody } from './http.js';
 import { startWorkers } from './worker.js';
+import { findTopTie } from './scoring/topTie.js';
 
 const app = new Hono();
 app.use('*', cors());
@@ -116,6 +117,20 @@ async function enqueueRoleFit(c: Context) {
     );
   }
 }
+
+/** Scores answers before they are submitted and returns the strengths tied for #1, if the tie-breaker cannot split them. */
+app.post('/score/top-tie', async (c) => {
+  const { answers } = await readJsonBody(c);
+  if (!answers || typeof answers !== 'object') {
+    return c.json({ success: false, message: 'answers is required' }, 400);
+  }
+  try {
+    return c.json({ success: true, tied: await findTopTie(answers as Record<string, string>) });
+  } catch (err) {
+    console.error('[api] top-tie failed:', err);
+    return c.json({ success: false, message: err instanceof Error ? err.message : 'Scoring failed' }, 500);
+  }
+});
 
 app.post('/jobs/role-fit', enqueueRoleFit);
 app.post('/jobs/career-match', enqueueCareer);

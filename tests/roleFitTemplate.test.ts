@@ -103,7 +103,7 @@ describe('Role Fit report: candidate analysis', () => {
 
   it('shows the client\'s final columns: Rank, Candidates, Fit Rating, Most and Least Aligned Strength; no Fit Score or Job-Fit Category (UAT 16 Dec 2026)', () => {
     const heads = [...render().matchAll(/<table class="fit">[\s\S]*?<thead>([\s\S]*?)<\/thead>/g)].map((m) => visible(m[1]).trim());
-    expect(heads).toEqual(['Rank Internal Candidates Fit Rating Most Aligned Strength Least Aligned Strength']);
+    expect(heads).toEqual(['Rank Candidates Fit Rating Most Aligned Strength Least Aligned Strength']);
     const text = visible(render());
     expect(text).not.toContain('Fit Score');
     expect(text).not.toContain('100.0%');
@@ -114,7 +114,7 @@ describe('Role Fit report: candidate analysis', () => {
   it('keeps the Fit Score dormant: switched on, the column and its explanation come back', () => {
     const html = render({ showFitScore: true });
     const heads = [...html.matchAll(/<table class="fit">[\s\S]*?<thead>([\s\S]*?)<\/thead>/g)].map((m) => visible(m[1]).trim());
-    expect(heads).toEqual(['Rank Internal Candidates Fit Rating Fit Score Most Aligned Strength Least Aligned Strength']);
+    expect(heads).toEqual(['Rank Candidates Fit Rating Fit Score Most Aligned Strength Least Aligned Strength']);
     expect(visible(html)).toContain('The Fit Score is the percentage match');
     const rows = [...html.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => visible(m[1]));
     expect(rows.find((r) => r.includes('Alice Fit'))).toContain('100.0%');

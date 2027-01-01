@@ -75,21 +75,21 @@ describe('free Strength Profile', () => {
   });
 
   it('puts the Work Archetype on a page of its own, as a full page', () => {
-    // Five pages: title, overview, matrix, archetype, strengths.
+    // Six pages: title, overview, strengths matrix, archetypes matrix, archetype, strengths.
     const pages = html.split('<section class="page">');
-    expect(pages).toHaveLength(6); // the document head, then five pages
-    expect(pages[4]).toContain('THE-INITIATIVE-ARCHETYPE');
-    expect(pages[4]).not.toContain('Your 12 Ranked Strengths');
+    expect(pages).toHaveLength(7); // the document head, then six pages
+    expect(pages[5]).toContain('THE-INITIATIVE-ARCHETYPE');
+    expect(pages[5]).not.toContain('Your 12 Ranked Strengths');
   });
 
   it('numbers the strengths and keeps the unlock offer on the strengths page', () => {
-    const strengthsPage = html.split('<section class="page">')[5];
+    const strengthsPage = html.split('<section class="page">')[6];
     expect(strengthsPage).toContain('Your 12 Ranked Strengths');
     expect(strengthsPage).toContain('Unlock Career Matches');
   });
 
   it('carries the how-to-read box under the ranked strengths (UAT v8)', () => {
-    const strengthsPage = html.split('<section class="page">')[5];
+    const strengthsPage = html.split('<section class="page">')[6];
     expect(strengthsPage).toContain('How to Read This Chart');
     expect(strengthsPage).toContain('Signature Strengths');
     expect(strengthsPage).toContain('Situational Strengths');
@@ -204,11 +204,11 @@ describe('Career Matches is the Strength Profile plus two sections (UAT v8)', ()
     const free = headings(profileHtml);
     const paid = headings(careerHtml);
     expect(paid.slice(0, free.length)).toEqual(free);
-    expect(free).toHaveLength(5);
+    expect(free).toHaveLength(6); // title, overview, both matrices, archetype, ranked strengths
   });
 
   it('adds exactly the two Career Matches sections', () => {
-    expect(headings(careerHtml).slice(5)).toEqual([
+    expect(headings(careerHtml).slice(6)).toEqual([
       'O*NET® RIASEC Career Interests',
       'Your Career Matches',
     ]);
@@ -229,9 +229,9 @@ describe('Career Matches is the Strength Profile plus two sections (UAT v8)', ()
   });
 
   it('lists the two extra chapters in the paid table of contents only', () => {
-    expect(careerHtml).toContain('4) O*NET® RIASEC Career Interests');
-    expect(careerHtml).toContain('5) Career Matches');
-    expect(profileHtml).not.toContain('4) O*NET® RIASEC Career Interests');
+    expect(careerHtml).toContain('5) O*NET® RIASEC Career Interests');
+    expect(careerHtml).toContain('6) Career Matches');
+    expect(profileHtml).not.toContain('5) O*NET® RIASEC Career Interests');
   });
 
   it('keeps the paid report free of the upsell, because the buyer already owns it', () => {
@@ -349,7 +349,7 @@ describe('career report: details a customer reads', () => {
 
   it('keeps the ranked strengths on one page instead of splitting the table, with its how-to-read box', () => {
     const pages = render().split('<section class="page">');
-    const strengthsPage = pages[5];
+    const strengthsPage = pages.find((p) => p.includes('<h2>Your 12 Ranked Strengths</h2>'))!;
     expect(strengthsPage).toContain('Your 12 Ranked Strengths');
     expect(strengthsPage).toContain('How to Read This Chart');
     expect(strengthsPage).toContain('Signature Strengths');

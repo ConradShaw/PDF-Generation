@@ -1,6 +1,5 @@
 import { env } from '../env.js';
-import { buildSurveyResultsFromDb } from '../scoring/fromAnswers.js';
-import { rankTraits } from '../scoring/tieBreaker.js';
+import { rankAssessment } from '../scoring/rankAssessment.js';
 import {
   fetchAssessmentData,
   fetchCareerPurchase,
@@ -49,8 +48,7 @@ export async function processCareerMatchReport(
     const riasec = asRiasec(purchase.riasec);
 
     const data = await fetchAssessmentData(purchase.assessment_id);
-    const results = buildSurveyResultsFromDb(data.answers, data.questions, data.options);
-    const { ordered, ranks } = rankTraits(results);
+    const { ordered, ranks } = rankAssessment(data);
 
     const matches = matchCareers(ranks, riasec, occupations);
     console.log(`[career] ${purchaseId}: ${matches.length} occupations shown`);

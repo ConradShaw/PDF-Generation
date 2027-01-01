@@ -16,6 +16,11 @@ export function archetypeFor(trait: string): string {
   return text;
 }
 
+/** The one-line definition under DEFINING STRENGTH ("The capacity to ..."), as the #1 tie choice shows it. */
+export function strengthDefinition(trait: string): string {
+  return /DEFINING STRENGTH\s+[A-Za-z]+\s+([^\n]+)/.exec(archetypeFor(trait))?.[1].trim() ?? '';
+}
+
 /** The archetype's short name from its heading ("The Explorer  —  Discovers." -> "Explorer"), so a rename there reaches every report. */
 export function archetypeName(trait: string): string {
   return /^The\s+([A-Za-z]+)/.exec(archetypeFor(trait).trim())?.[1] ?? trait;

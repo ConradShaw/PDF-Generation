@@ -23,10 +23,23 @@ export class TieBreaker {
     }
   }
 
-  rankWithAverageRanks(): { ordered: string[]; ranks: Record<string, number> } {
-    const base = this.primaryOrder();
-    const groups = this.resolveEqualScoreGroups(base);
+  /**
+   * `topChoice` is the participant's own pick when 3 or more strengths are still tied for #1 (UAT 1 Jan 2027).
+   * It is ignored unless that tie exists and includes it, so it can never lift any other strength.
+   */
+  rankWithAverageRanks(topChoice?: string): { ordered: string[]; ranks: Record<string, number> } {
+    const groups = this.resolveEqualScoreGroups(this.primaryOrder());
+    const top = groups[0];
+    if (topChoice && Array.isArray(top) && top.includes(topChoice)) {
+      groups.splice(0, 1, topChoice, ...this.resolveRun(top.filter((t) => t !== topChoice)));
+    }
     return this.assignAverageRanks(groups);
+  }
+
+  /** The strengths still tied for #1 after every tie-breaker step, alphabetically; empty when #1 is decided. */
+  unresolvedTop(): string[] {
+    const top = this.resolveEqualScoreGroups(this.primaryOrder())[0];
+    return Array.isArray(top) ? [...top].sort((a, b) => a.localeCompare(b)) : [];
   }
 
   private primaryOrder(): string[] {
@@ -49,16 +62,17 @@ export class TieBreaker {
         run.push(baseOrder[i + run.length]);
       }
 
-      if (run.length === 1) {
-        out.push(run[0]);
-      } else if (run.length === 2) {
-        out.push(...this.headToHeadPair(run[0], run[1]));
-      } else {
-        out.push(...this.orderRunWithMinileague(run));
-      }
+      out.push(...this.resolveRun(run));
       i += run.length;
     }
     return out;
+  }
+
+  /** Steps 2-5 for strengths with equal wins: head to head for a pair, otherwise mini-league then SoS. */
+  private resolveRun(run: string[]): RankGroup[] {
+    if (run.length === 1) return [run[0]];
+    if (run.length === 2) return this.headToHeadPair(run[0], run[1]);
+    return this.orderRunWithMinileague(run);
   }
 
   private headToHeadPair(a: string, b: string): string[] {
@@ -249,6 +263,10 @@ export class TieBreaker {
   }
 }
 
-export function rankTraits(results: SurveyResults) {
-  return new TieBreaker(TRAITS, results).rankWithAverageRanks();
+export function rankTraits(results: SurveyResults, topChoice?: string) {
+  return new TieBreaker(TRAITS, results).rankWithAverageRanks(topChoice);
+}
+
+export function unresolvedTopTie(results: SurveyResults): string[] {
+  return new TieBreaker(TRAITS, results).unresolvedTop();
 }

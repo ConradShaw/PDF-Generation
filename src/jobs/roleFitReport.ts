@@ -3,8 +3,7 @@ import { occupations } from '../careers/data.js';
 import { sendRoleFitNoConsentEmail, sendRoleFitReportEmail } from '../email.js';
 import { htmlToPdf } from '../pdf/render.js';
 import { rankCandidates, targetProfile, type Candidate } from '../rolefit/engine.js';
-import { buildSurveyResultsFromDb } from '../scoring/fromAnswers.js';
-import { rankTraits } from '../scoring/tieBreaker.js';
+import { rankAssessment } from '../scoring/rankAssessment.js';
 import {
   fetchAssessmentData,
   fetchCompany,
@@ -15,8 +14,12 @@ import {
 } from '../supabase.js';
 import { renderRoleFitHtml, roleFitFilename } from '../templates/roleFit.js';
 
-/** A candidate must have said yes to sharing their results with the buyer; the consent is stored with their demographics. */
-const hasConsented = (demographics: Record<string, unknown>) => demographics.roleFitConsent === 'Yes';
+/**
+ * A candidate must have said yes to sharing their results with the buyer. assessments.share_report is the record
+ * support edits when someone changes their mind, so it wins; older rows only have the answer in their demographics.
+ */
+const hasConsented = (assessment: Record<string, unknown>, demographics: Record<string, unknown>) =>
+  typeof assessment.share_report === 'boolean' ? assessment.share_report : demographics.roleFitConsent === 'Yes';
 
 function displayName(assessment: Record<string, unknown>, demographics: Record<string, unknown>, index: number): string {
   const name = String(demographics.name ?? assessment.participant_name ?? '').trim();
@@ -47,11 +50,11 @@ export async function processRoleFitReport(companyId: string): Promise<{ pdfPath
       skippedIncomplete++;
       continue;
     }
-    if (!hasConsented(data.demographics)) {
+    if (!hasConsented(data.assessment, data.demographics)) {
       skippedNoConsent++;
       continue;
     }
-    const { ranks } = rankTraits(buildSurveyResultsFromDb(data.answers, data.questions, data.options));
+    const { ranks } = rankAssessment(data);
     candidates.push({ id: assessmentId, name: displayName(data.assessment, data.demographics, candidates.length), ranks });
   }
   console.log(`[role-fit] ${companyId}: ${candidates.length} candidates (${skippedIncomplete} incomplete, ${skippedNoConsent} without consent)`);

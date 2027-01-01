@@ -27,6 +27,21 @@ export type AssessmentBundle = {
   teamMember: Record<string, unknown> | null;
 };
 
+/** The 66 questions and their options, which say which strength each answer counts for. */
+export async function fetchQuestionBank(): Promise<Pick<AssessmentBundle, 'questions' | 'options'>> {
+  const sb = getSupabase();
+  const { data: questions } = await sb
+    .from('assessment_questions')
+    .select('id, question, type')
+    .order('id');
+  const { data: options } = await sb
+    .from('assessment_question_options')
+    .select('id, question_id, option_text, construct')
+    .order('question_id')
+    .order('id');
+  return { questions: questions ?? [], options: options ?? [] };
+}
+
 export async function fetchAssessmentData(
   assessmentId: string,
 ): Promise<AssessmentBundle> {
@@ -53,16 +68,7 @@ export async function fetchAssessmentData(
     .eq('assessment_id', assessmentId)
     .order('question_id');
 
-  const { data: questionsRows } = await sb
-    .from('assessment_questions')
-    .select('id, question, type')
-    .order('id');
-
-  const { data: optionsRows } = await sb
-    .from('assessment_question_options')
-    .select('id, question_id, option_text, construct')
-    .order('question_id')
-    .order('id');
+  const { questions, options } = await fetchQuestionBank();
 
   const { data: teamMember } = await sb
     .from('team_assessment_members')
@@ -79,8 +85,8 @@ export async function fetchAssessmentData(
     assessment,
     demographics: (demoResp?.demographic_data as Record<string, unknown>) ?? {},
     answers,
-    questions: questionsRows ?? [],
-    options: optionsRows ?? [],
+    questions,
+    options,
     teamMember: teamMember ?? null,
   };
 }

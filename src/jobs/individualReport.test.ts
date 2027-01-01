@@ -54,9 +54,9 @@ afterEach(() => {
 /** The archetype's heading line, e.g. "The Confidant  —  Relates.": the page lays the rest of the text out in sections. */
 const archetypeHeading = (t: string) => archetypeFor(t).split('\n')[0].trim();
 
-describe('processIndividualReport: free Strength Profile (psychometrics route)', () => {
+describe('processIndividualReport: free Strength Profile', () => {
   beforeEach(() => {
-    vi.mocked(db.fetchAssessmentData).mockResolvedValue(ladderBundle({ assessment_type: 'psychometrics' }));
+    vi.mocked(db.fetchAssessmentData).mockResolvedValue(ladderBundle({ assessment_type: 'strength_profile' }));
   });
 
   it('renders the short profile and emails it with a link to unlock Career Matches for this assessment', async () => {
@@ -79,7 +79,7 @@ describe('processIndividualReport: free Strength Profile (psychometrics route)',
 
   it('shows the archetype of the #1 ranked strength only, not of any other strength', async () => {
     const order = ['Empathy', ...TRAITS.filter((t) => t !== 'Empathy')]; // #1 is deliberately not TRAITS[0]
-    vi.mocked(db.fetchAssessmentData).mockResolvedValue(ladderBundle({ assessment_type: 'psychometrics' }, undefined, order));
+    vi.mocked(db.fetchAssessmentData).mockResolvedValue(ladderBundle({ assessment_type: 'strength_profile' }, undefined, order));
 
     await processIndividualReport('assess-1');
 
@@ -104,7 +104,7 @@ describe('processIndividualReport: free profile with a tie for first', () => {
   it('shows the archetype of every strength tied for #1 and of no other strength', async () => {
     // Top three form a cycle (A beats B, B beats C, C beats A), so they share rank 2 and tie for first.
     vi.mocked(db.fetchAssessmentData).mockResolvedValue(
-      ladderBundle({ assessment_type: 'psychometrics' }, undefined, TRAITS, true),
+      ladderBundle({ assessment_type: 'strength_profile' }, undefined, TRAITS, true),
     );
 
     await processIndividualReport('assess-1');
@@ -135,7 +135,7 @@ describe('processIndividualReport: paid individual assessment', () => {
 });
 
 describe('processIndividualReport: the free Strength Profile route', () => {
-  it('renders the profile and emails it, the same as the psychometrics route', async () => {
+  it('renders the profile and emails it, and completes', async () => {
     vi.mocked(db.fetchAssessmentData).mockResolvedValue(ladderBundle({ assessment_type: 'strength_profile' }));
 
     await processIndividualReport('assess-1');
@@ -191,5 +191,29 @@ describe('processIndividualReport: a Role Fit candidate', () => {
   it('still checks the owner-data guard, because the profile now uses the archetype text', async () => {
     await processIndividualReport('assess-1');
     expect(assertOwnerDataReady).toHaveBeenCalled();
+  });
+});
+
+describe('processIndividualReport: psychometric research participants', () => {
+  it('makes no report and sends no email of any kind, but still records the response as completed (UAT 1 Jan 2027)', async () => {
+    vi.mocked(db.fetchAssessmentData).mockResolvedValue(ladderBundle({ assessment_type: 'psychometrics' }));
+    expect(await processIndividualReport('assess-1')).toEqual({ pdfUrl: null });
+    expect(htmlToPdf).not.toHaveBeenCalled();
+    expect(db.uploadPdfToStorage).not.toHaveBeenCalled();
+    for (const send of [sendProfileReportEmail, sendIndividualReportEmail, sendRoleFitCandidateEmail]) expect(send).not.toHaveBeenCalled();
+    expect(finalStatus()).toBe('completed');
+  });
+});
+
+describe('processIndividualReport: the participant chose between strengths tied for #1', () => {
+  it('shows only the chosen Work Archetype, and no tie', async () => {
+    vi.mocked(db.fetchAssessmentData).mockResolvedValue(
+      ladderBundle({ assessment_type: 'strength_profile' }, { name: 'Ada Lovelace', email: 'ada@example.com', topStrengthChoice: TRAITS[1] }, TRAITS, true),
+    );
+    await processIndividualReport('assess-1');
+    const html = vi.mocked(htmlToPdf).mock.calls[0][0];
+    expect(html).toContain(archetypeHeading(TRAITS[1]));
+    expect(html).not.toContain(archetypeHeading(TRAITS[0]));
+    expect(html).not.toContain('tied');
   });
 });

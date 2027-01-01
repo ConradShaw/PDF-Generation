@@ -86,6 +86,14 @@ The exact worst-possible total is: for positions p = 1 to 11, add weight(p) × t
 
 ---
 
+## Two rules that apply to people, not occupations
+
+**3 or more of a person's own strengths tied for #1.** If the tie-breaker cannot separate them, the person is shown the tied strengths with their definitions and must choose one before the assessment is submitted. The choice becomes #1 and the Work Archetype. The tie-breaker then runs again on the other tied strengths only. No win total, strength-of-schedule score, or rank outside the tied group changes. Every report uses these same final ranks. (Research participants are not asked, because they receive no report.)
+
+**Role Fit: agreeing to share.** Each candidate's decision is saved on their row of the Supabase `assessments` table: `share_report` (true or false) and `share_results_at` (when they decided). If someone changes their mind, edit both fields, then generate the report again from the HR portal. Reports already sent do not change.
+
+---
+
 ## 4. Keeping the O*NET® data current
 
 The occupation data is O*NET® 31.1 (December 2026). Every Monday an automatic check looks for a new O*NET® database release. When there is one, it imports the data, works out and stores the new ranks, runs the tests and opens a pull request on GitHub listing what changed. It goes live only when someone merges that request. The check uses O*NET's public database download, not the O*NET® API.

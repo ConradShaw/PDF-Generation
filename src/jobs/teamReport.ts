@@ -1,6 +1,5 @@
 import { env } from '../env.js';
-import { buildSurveyResultsFromDb } from '../scoring/fromAnswers.js';
-import { rankTraits } from '../scoring/tieBreaker.js';
+import { rankAssessment } from '../scoring/rankAssessment.js';
 import { calculateTeamRankings } from '../scoring/teamRankings.js';
 import { countArchetypes } from '../scoring/teamArchetypes.js';
 import {
@@ -56,12 +55,7 @@ export async function processTeamReport(
     try {
       const adata = await fetchAssessmentData(aid);
       if (adata.assessment.status !== 'completed') continue;
-      const survey = buildSurveyResultsFromDb(
-        adata.answers,
-        adata.questions,
-        adata.options,
-      );
-      const { ordered, ranks } = rankTraits(survey);
+      const { ordered, ranks } = rankAssessment(adata);
       individualResults.push({ ordered_traits: ordered, ranks });
     } catch (e) {
       console.warn(`[team-report] Skipping assessment ${aid}:`, e);

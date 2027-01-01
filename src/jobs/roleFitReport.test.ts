@@ -89,6 +89,20 @@ describe('processRoleFitReport', () => {
     expect(html()).not.toContain('Maybe Mo');
   });
 
+  it('follows share_report when it is set, so a change of mind recorded by support overrides the original answer', async () => {
+    const withdrew = member('a2', 'Withdrew Wes');
+    withdrew.bundle.assessment.share_report = false;
+    const joined = member('a3', 'Joined Jo', { consent: false });
+    joined.bundle.assessment.share_report = true;
+    const untouched = member('a4', 'Older Row Olive'); // saved before the column existed
+    untouched.bundle.assessment.share_report = null;
+    setMembers([member('a1', 'Alice Fit'), withdrew, joined, untouched]);
+    await processRoleFitReport('co1');
+    expect(html()).not.toContain('Withdrew Wes');
+    expect(html()).toContain('Joined Jo');
+    expect(html()).toContain('Older Row Olive');
+  });
+
   it('tells the buyer, instead of leaving them waiting, when everyone finished but nobody consented', async () => {
     setMembers([member('a1', 'No Consent', { consent: false }), member('a2', 'Also No', { consent: false })]);
     const result = await processRoleFitReport('co1');

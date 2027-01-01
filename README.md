@@ -59,8 +59,11 @@ plus Supabase and Resend secrets. Website `PDF_API_URL` should point at this ser
 
 ## Strength Profile (free) and Career Match (paid)
 
-- **Free Strength Profile**: assessments of type `psychometrics` get a short report (12 ranked strengths,
+- **Free Strength Profile**: assessments of type `strength_profile` get a short report (12 ranked strengths,
   Work Archetype text for the #1 strength, unlock link) instead of the full individual report.
+- **Psychometrics (research)**: type `psychometrics` is marked completed with no report and no email.
+- **3 or more strengths tied for #1**: the website asks `POST /score/top-tie` before submitting and the participant picks one;
+  every report ranks through `src/scoring/rankAssessment.ts`, which applies that pick.
 - **Career Match**: `/jobs/career-match` takes the stored 66 answers plus the RIASEC result saved after payment
   (`career_match_purchases`): (1) the interest filter only removes occupations with a zero or negative interest
   correlation, (2) every remaining occupation is scored and starred with the Role Fit engine (`src/rolefit/engine.ts`:

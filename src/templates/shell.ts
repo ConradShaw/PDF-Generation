@@ -46,7 +46,8 @@ export type ShellCopy = {
   archetypesHeading: string;
   howToRead: string;
   matrix: readonly string[];
-  howToReadArchetypes: string;
+  /** One paragraph, or a list of them: both are edited by hand in profile.json, so both must work. */
+  howToReadArchetypes: string | readonly string[];
 };
 
 /** Page 1: title, who it is for, the logo and ABN footer, and the legal disclaimers. */
@@ -114,7 +115,7 @@ export function workArchetypesPage(opts: {
   <section class="page">
     ${pageHeader(opts.name, opts.page, c.archetypesHeading)}
     ${archetypesMatrixHtml()}
-    <div class="info"><p><b>${c.howToRead}</b></p>${paragraphs([c.howToReadArchetypes])}</div>
+    <div class="info"><p><b>${c.howToRead}</b></p>${paragraphs([c.howToReadArchetypes].flat())}</div>
   </section>`;
 }
 

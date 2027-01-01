@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 import { individualCopy } from '../copy/index.js';
 import { escapeHtml } from '../html.js';
 import { strengthsMatrixHtml } from './matrix.js';
-import { archetypesMatrixHtml } from './matrix.js';
 import {
   categoryForRankNumber,
   colorForCategory,
